@@ -1,6 +1,6 @@
 # CODE-REVIEW-D87F — [Low] Late errors in char[] overloads
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d87f-char-overload-validation`
 **Run:** feature/2026-12-30-net10-core3-review-release

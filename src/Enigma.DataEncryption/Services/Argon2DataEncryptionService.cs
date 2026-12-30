@@ -99,7 +99,12 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        // The same checks as the overload above, for the same reason: they must not wait for the task.
+        if (input is null) throw new ArgumentNullException(nameof(input));
+        if (output is null) throw new ArgumentNullException(nameof(output));
+        CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return EncryptWithEncodedPasswordAsync(
             input, output, cipher, password, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken);
@@ -130,6 +135,8 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        if (input is null) throw new ArgumentNullException(nameof(input));
+        if (output is null) throw new ArgumentNullException(nameof(output));
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptWithEncodedPasswordAsync(input, output, password, limits, progress, cancellationToken);
@@ -272,7 +279,7 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await EncryptAsync(
+            await EncryptCoreAsync(
                 input, output, cipher, passwordBytes, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -294,7 +301,7 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await DecryptAsync(input, output, passwordBytes, limits, progress, cancellationToken)
+            await DecryptCoreAsync(input, output, passwordBytes, limits, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
