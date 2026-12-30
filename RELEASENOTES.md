@@ -1,3 +1,59 @@
+# Enigma.DataEncryption v1.2.0 Release Notes
+
+This release fixes a data loss in the file methods, makes errors more precise, and moves to **Enigma.Core 3.0.1**.
+The public API and the container format are unchanged: containers written by 1.0.0 and 1.1.0 decrypt as before.
+**We recommend this update to everyone who uses the file methods.**
+
+## Fixes
+
+- **A file method could delete a file it had not written.** When `EncryptFileAsync` or `DecryptFileAsync` could
+  not open the output, because it was read-only, in use or the input itself, the clean-up deleted that existing
+  file. Encrypting a file onto itself destroyed the only copy. The clean-up now deletes only an output that the
+  call has opened.
+- **A failing input stream was reported as a malformed container.** A network or disk error while the header was
+  read became a `DataEncryptionFormatException`. The stream's own exception now reaches the caller.
+- **The hybrid method reported an RSA public key that is too small** as a `CryptographicException`. It is now an
+  `ArgumentException` that names the parameter, as in the RSA method.
+- **The `char[]` password overloads reported some wrong arguments late**, through the returned task. They now
+  throw at the call, like the `byte[]` overloads.
+
+## Behaviour changes
+
+No signature changed. Code that relies on one of these details needs a look:
+
+- The same path for input and output is refused with an `ArgumentException` at the call.
+- An exception from the input stream is no longer a `DataEncryptionException`. If you catch only that type around
+  a decryption, catch `IOException` as well.
+- A `DataEncryptionLimits` bound of zero or less throws `ArgumentOutOfRangeException` when it is set. It used to
+  be accepted, and then rejected every container.
+- For an unreadable PEM, the hybrid method now names its own parameter, `rsaPublicKeyPem` or `rsaPrivateKeyPem`.
+- The documentation now says three things it did not: plaintext is written before it is verified, so discard the
+  output of a failed decryption; key derivation runs on the calling thread; and very high derivation costs need
+  wider limits to decrypt.
+
+## Dependencies
+
+- **Enigma.Core 1.1.0 → 3.0.1.** If your application also calls Enigma.Core directly, or implements one of its
+  interfaces, read its release notes first: versions 2.0.0 and 3.0.0 have breaking changes. The
+  BouncyCastle.Cryptography minimum stays at 2.7.0.
+- Private keys that Enigma.Core 2.0.0 or later exports with a passphrase use a stronger, slower protection. Each
+  decryption with such a key takes about half a second longer. Encrypted keys from earlier versions still work.
+- `Microsoft.Extensions.DependencyInjection.Abstractions` stays at 9.0.18, on purpose.
+- Not part of the package: PolySharp 1.16.0 → 1.17.1, xunit.v3 3.2.2 → 4.0.4,
+  Microsoft.Testing.Extensions.CodeCoverage 18.0.6 → 18.12.0, and coverlet.collector is removed.
+
+## Compatibility
+
+- **Target frameworks: `netstandard2.0` and `net10.0`.** The `net8.0` build is gone, because support for .NET 8
+  ended in November 2026. Applications on .NET 8 and .NET 9 still install the package and get the
+  `netstandard2.0` build, with the same public API. The whole test suite passes against that build.
+- **The public API is identical to 1.1.0**, compared entry by entry for both target frameworks.
+- **The container format is unchanged**, version `0x10`. The containers committed with 1.0.0 still decrypt.
+
+## Version
+
+`1.2.0`. The package also has an icon now.
+
 # Enigma.DataEncryption v1.1.0 Release Notes
 
 A dependency release. Enigma.DataEncryption now builds on **Enigma.Core 1.1.0**, which raises the

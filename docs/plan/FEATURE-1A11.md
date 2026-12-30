@@ -1,6 +1,6 @@
 # FEATURE-1A11 — Release 1.2.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-1a11-release-120`
 **Run:** feature/2026-12-30-net10-core3-review-release

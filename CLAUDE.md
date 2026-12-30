@@ -5,8 +5,10 @@ Guidance for Claude Code (and other AI agents) working in this repository.
 ## Current state
 
 **The five implemented methods are functionally complete, and the library is published.** **v1.0.0 shipped
-to nuget.org on 2026-07-31**; `FEATURE-4A67` then moved it to Enigma.Core 1.1.0 (BouncyCastle 2.7.0) and
-prepared **v1.1.0**, which the maintainer tags and publishes from `docs/RELEASE.md`. `FEATURE-F612` (a full
+to nuget.org on 2026-07-31**, and v1.1.0 followed with Enigma.Core 1.1.0 (BouncyCastle 2.7.0). **v1.2.0 is
+prepared** by `FEATURE-1A11`, and the maintainer tags and publishes it from `docs/RELEASE.md`: it moves to
+Enigma.Core 3.0.1, drops the `net8.0` build and fixes the 16 findings of the solution review of 2026-12-30
+(`docs/review/2026-12-30-solution.md`, one `CODE-REVIEW` item for each finding). `FEATURE-F612` (a full
 adversarial audit, whose findings become a `CODE-REVIEW` item) is a **post-release** audit running
 alongside, not a gate on shipping — its fixes land in a later 1.x.
 See *Dev workflow* below; `docs/roadmap.md` is authoritative. `FEATURE-67FD` stood up the git
@@ -57,8 +59,8 @@ asserts their equality, where it once asserted a one-byte difference), and the h
 `0x05` alone. Format version stayed `0x10`.
 
 **Nothing in the library throws `NotImplementedException` any more.** All six services, the file-path
-extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~14,136 tests on
-`net10.0`, with the library at ~98% line / ~92% branch coverage.
+extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~14,244 tests on
+`net10.0`, with the library at ~97% line / ~92% branch coverage.
 
 Three behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
 either file is opened** (the output is `FileMode.Create`, so validating later would truncate a caller's
@@ -180,7 +182,7 @@ Directory.Packages.props             Central Package Management (all package ver
 .editorconfig                        Code style + analyzer severities
 global.json                          SDK 10.0.100 (latestFeature); test runner = Microsoft.Testing.Platform
 README.md                            Packed nuget.org landing page (FEATURE-07DA PHASE03) — prose-only docs pointers
-RELEASENOTES.md                      First-release notes; the single release-notes source (no CHANGELOG.md)
+RELEASENOTES.md                      Release notes, newest first; the single release-notes source (no CHANGELOG.md)
 packaging/                           pack.sh / pack.ps1 / pack.bat — clean the repository and pack into artifacts/
                                      (they run `git clean -dxf`: never run them with uncommitted new files)
 packaging/icon/                      The package icon, a copy of the 128 px file of the Branding folder
@@ -262,9 +264,10 @@ no UI or CLI project, now or ever.
   **netstandard2.0 only** — referencing `System.Buffers` on net10.0 raises NU1510 and fails the
   zero-warnings build. PolySharp is what makes `init`/`required` members and the nullable-analysis
   attributes available on netstandard2.0.
-- **Test-only:** `xunit.v3`, `Microsoft.Testing.Extensions.CodeCoverage`, and **Microsoft.Extensions.DependencyInjection
-  9.0.18** — the concrete container, needed to build a real `ServiceProvider` in the DI tests. The
-  library depends on the *Abstractions* alone; this reference must never migrate into it.
+- **Test-only:** `xunit.v3`, `Microsoft.Testing.Extensions.CodeCoverage`, and
+  **Microsoft.Extensions.DependencyInjection 9.0.18** — the concrete container, needed to build a real
+  `ServiceProvider` in the DI tests. The library depends on the *Abstractions* alone; this reference must
+  never migrate into it.
 - All versions are managed centrally in `Directory.Packages.props` — never put `Version=` on a
   `<PackageReference>`.
 
@@ -337,13 +340,14 @@ written. Commits are left to the maintainer.
 The sequence was a hard dependency chain: `FEATURE-67FD` (done) → `FEATURE-00E7` (done — format spec +
 API skeleton) → `FEATURE-11B6` (done — all five phases) → `FEATURE-07DA` (done — all four phases; the
 package, the docs and the runbook) → `FEATURE-5A30` (done — hybrid method `0x05`) → `FEATURE-0D64`
-(done — selectable RSA-OAEP hash) → **v1.0.0 published** → `FEATURE-4A67` (Enigma.Core 1.1.0 + v1.1.0).
+(done — selectable RSA-OAEP hash) → **v1.0.0 published** → `FEATURE-4A67` (Enigma.Core 1.1.0) → **v1.1.0
+published** → the items of 2026-12-30 (Enigma.Core 3.0.1, solution review, `FEATURE-1A11` for v1.2.0).
 `FEATURE-F612` (adversarial audit, report only) runs alongside, and the **`CODE-REVIEW`** item its report
 mints ships in a later 1.x.
 
 **v1.0.0 was published to nuget.org on 2026-07-31** and is tagged bare **`1.0.0`**. The library is a
 released package, not a pre-release one, and `docs/RELEASE.md` is the runbook the maintainer runs for each
-subsequent version.
+subsequent version. The packed `README.md` holds **no relative link**: nuget.org resolves none.
 
 **The pre-publication format window is CLOSED.** While it was open, no container existed outside this
 repository, which is what let `FEATURE-5A30` add a header shape and three fixtures, and `FEATURE-0D64` move

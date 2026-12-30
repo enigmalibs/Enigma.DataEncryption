@@ -1,7 +1,7 @@
 # Enigma.DataEncryption
 
 [![NuGet](https://img.shields.io/nuget/v/Enigma.DataEncryption.svg)](https://www.nuget.org/packages/Enigma.DataEncryption)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://licenses.nuget.org/MIT)
 
 Enigma.DataEncryption encrypts arbitrary data and streams into a **self-describing binary container** — a
 header carrying everything a reader needs to decrypt, followed by an AEAD payload. The whole surface follows
@@ -13,9 +13,9 @@ salt, costs and cipher choice into the header, so decryption needs nothing but t
 credential. It is built on [Enigma.Core](https://www.nuget.org/packages/Enigma.Core), which supplies every
 cryptographic primitive; BouncyCastle backs Enigma.Core but never appears on this library's public surface.
 
-> **What's new in 1.1** — now built on Enigma.Core 1.1.0, raising the BouncyCastle.Cryptography floor to
-> 2.7.0. No API change and no format change: every container written by 1.0.0 decrypts unchanged. See
-> [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.2** — the file methods no longer delete an existing file they could not open, errors are more
+> precise, and the library is built on Enigma.Core 3.0.1. No API change and no format change: every earlier
+> container decrypts unchanged. See RELEASENOTES.md in the repository.
 
 ## Features
 
@@ -107,4 +107,4 @@ error mapping — is `docs/format.md`, also in the repository.
 
 ## License
 
-Enigma.DataEncryption is released under the [MIT License](LICENSE.md).
+Enigma.DataEncryption is released under the [MIT License](https://licenses.nuget.org/MIT).

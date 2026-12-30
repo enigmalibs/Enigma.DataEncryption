@@ -53,7 +53,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | CODE-REVIEW-846C | [Low] Stale four-method comments                   | DONE      | docs/plan/CODE-REVIEW-846C.md |
 | CODE-REVIEW-5C8F | [Low] Split the file extensions                    | DONE      | docs/plan/CODE-REVIEW-5C8F.md |
 | CODE-REVIEW-8E4C | [Low] Formatting and style drift                   | DONE      | docs/plan/CODE-REVIEW-8E4C.md |
-| FEATURE-1A11     | Release 1.2.0                                      | TODO      | docs/plan/FEATURE-1A11.md     |
+| FEATURE-1A11     | Release 1.2.0                                      | DONE      | docs/plan/FEATURE-1A11.md     |
 
 > `FEATURE-136E` abandoned — the predecessor-file migration need never materialized; no replacement item (format versions `0x01`–`0x0F` stay reserved).
 
