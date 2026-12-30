@@ -179,6 +179,8 @@ Directory.Packages.props             Central Package Management (all package ver
 global.json                          SDK 10.0.100 (latestFeature); test runner = Microsoft.Testing.Platform
 README.md                            Packed nuget.org landing page (FEATURE-07DA PHASE03) — prose-only docs pointers
 RELEASENOTES.md                      First-release notes; the single release-notes source (no CHANGELOG.md)
+packaging/                           pack.sh / pack.ps1 / pack.bat — clean the repository and pack into artifacts/
+                                     (they run `git clean -dxf`: never run them with uncommitted new files)
 SECURITY.md                          Security policy — GitHub private vulnerability reporting, no email address
 LICENSE.md                           MIT; named by PackageLicenseFile and packed
 src/Enigma.DataEncryption/           The library

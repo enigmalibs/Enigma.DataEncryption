@@ -1,6 +1,6 @@
 # FEATURE-CC90 — NuGet packaging scripts
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-cc90-pack-scripts`
 **Run:** feature/2026-12-30-net10-core3-review-release

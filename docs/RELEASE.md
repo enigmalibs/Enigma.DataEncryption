@@ -59,11 +59,15 @@ git push origin X.Y.Z
 ## 4. Pack
 
 `GeneratePackageOnBuild` is **off** for this library, so no `.nupkg` is produced on an ordinary build — pack
-explicitly in Release to get the artifact you publish:
+with the script for your platform, from any directory:
 
 ```bash
-dotnet pack src/Enigma.DataEncryption/Enigma.DataEncryption.csproj -c Release -o ./artifacts
+packaging/pack.sh        # Linux, macOS
+packaging\pack.bat       # Windows, from a cmd prompt (packaging\pack.ps1 from PowerShell)
 ```
+
+**The script starts with `git clean -dxf`**, so the package is built from tracked files alone: commit or move
+anything git does not track first, because it is deleted. It then runs `dotnet pack` in Release.
 
 This writes `./artifacts/Enigma.DataEncryption.X.Y.Z.nupkg` — and nothing else; a `.snupkg` beside it means the
 symbol opt-in crept back into the csproj. Confirm the version in the filename matches the tag, and
