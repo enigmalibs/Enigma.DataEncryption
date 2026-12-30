@@ -36,7 +36,7 @@ seam — all fully XML-documented.
 - **`PHASE05`** — the inspector, the twelve file-path extensions, and the cross-cutting suites that needed
   all four methods present: a generated malformed-input sweep (asserting the exception is always one of the
   two container types and never an indexing, allocation or unwrapped Enigma.Core failure — now ~4,700 cases
-  per TFM, after `FEATURE-5A30` added a fifth shape and `FEATURE-0D64` a fifth edited selector),
+  after `FEATURE-5A30` added a fifth shape and `FEATURE-0D64` a fifth edited selector),
   thread-safety for all five singletons, DI round-trips through resolved services, and
   an executable inventory of every committed fixture.
 
@@ -57,8 +57,8 @@ asserts their equality, where it once asserted a one-byte difference), and the h
 `0x05` alone. Format version stayed `0x10`.
 
 **Nothing in the library throws `NotImplementedException` any more.** All six services, the file-path
-extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~28,272 tests over both
-test TFMs, with the library at ~98% line / ~92% branch coverage.
+extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~14,136 tests on
+`net10.0`, with the library at ~98% line / ~92% branch coverage.
 
 Two behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
 either file is opened** (the output is `FileMode.Create`, so validating later would truncate a caller's
@@ -239,14 +239,15 @@ no UI or CLI project, now or ever.
 
 ## Target frameworks & dependencies
 
-- Library multi-targets **`netstandard2.0;net8.0;net10.0`** — mirroring Enigma.Core, so no consumer of
+- Library multi-targets **`netstandard2.0;net10.0`** — mirroring Enigma.Core, so no consumer of
   Enigma.Core is excluded.
-- Test project targets **`net8.0;net10.0`**. `netstandard2.0` is never a test TFM; its polyfill surface
-  is exercised through the `net8.0` paths.
+- Test project targets **`net10.0`**. `netstandard2.0` is never a test TFM, so no test runs that build: it is
+  proven by compiling without a warning. .NET 8 and .NET 9 applications get it (`FEATURE-8706` dropped `net8.0`
+  and ran the suite against it once). Do that again when you change an `#if NETSTANDARD2_0` branch.
 - Runtime dependencies: **Enigma.Core 1.1.0** (which puts the transitive **BouncyCastle.Cryptography**
   floor at **2.7.0**) and **Microsoft.Extensions.DependencyInjection.Abstractions 9.0.18** (all TFMs).
 - `System.Buffers` and **PolySharp** (compile-only, `PrivateAssets=all`) are referenced on
-  **netstandard2.0 only** — referencing `System.Buffers` on net8.0+ raises NU1510 and fails the
+  **netstandard2.0 only** — referencing `System.Buffers` on net10.0 raises NU1510 and fails the
   zero-warnings build. PolySharp is what makes `init`/`required` members and the nullable-analysis
   attributes available on netstandard2.0.
 - **Test-only:** `xunit.v3`, `coverlet.collector`, and **Microsoft.Extensions.DependencyInjection
@@ -278,7 +279,7 @@ ships `xunit.v3.core.mtp-v1` and pulls `Microsoft.Testing.Platform.MSBuild` 1.9.
 `Microsoft.Testing.Extensions.CodeCoverage` is capped at the **18.0.x** line (18.0.6) — 18.1.0 and later
 depend on `Microsoft.Testing.Platform` 2.x. The pairing fails in a way that is easy to misread as success:
 the solution **builds clean with zero warnings**, then the test host dies at startup with
-`TypeLoadException: … 'IDataConsumer' …` and **zero tests run** on both TFMs. `FEATURE-4A67` PHASE01 hit
+`TypeLoadException: … 'IDataConsumer' …` and **zero tests run**. `FEATURE-4A67` PHASE01 hit
 this; the constraint is also recorded as a comment in `Directory.Packages.props`. Lifting it needs
 `xunit.v3` 4.x, which is prerelease as of 2026-08-01 — the two move together.
 

@@ -1,6 +1,6 @@
 # FEATURE-8706 — Drop the net8.0 target framework
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-8706-drop-net8`
 **Run:** feature/2026-12-30-net10-core3-review-release

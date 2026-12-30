@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <!-- Mirrors Enigma.Core's TFMs so no consumer of Enigma.Core is excluded from this library. -->
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <!-- Ships the XML doc file consumers get IntelliSense from; also makes a missing doc comment
          on a public member a build error under TreatWarningsAsErrors. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -39,8 +39,8 @@
     <PackageReference Include="Enigma.Core" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
-  <!-- System.Buffers (Span/Memory/ArrayPool support) is framework-provided on net8.0+; it is only
-       needed as an explicit package on netstandard2.0. Referencing it on net8.0/net10.0 would raise
+  <!-- System.Buffers (Span/Memory/ArrayPool support) is framework-provided on net10.0; it is only
+       needed as an explicit package on netstandard2.0. Referencing it on net10.0 would raise
        NU1510 and fail the zero-warnings build. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="System.Buffers" />

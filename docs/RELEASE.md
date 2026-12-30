@@ -18,8 +18,8 @@ Run from the repository root, on the branch that will be merged:
       It duplicates the top of `RELEASENOTES.md` as prose — the two are kept in step by hand, so change
       them together.
 - [ ] README badges and the "what's new" callout reflect `X.Y.Z`.
-- [ ] `<TargetFrameworks>` reflect the `net8.0` + `net10.0` policy (`netstandard2.0` preserved to mirror
-      Enigma.Core); any change was proposed/confirmed and logged in `RELEASENOTES.md` *Compatibility*.
+- [ ] `<TargetFrameworks>` reflect the policy: `net10.0`, the .NET LTS release in support (`netstandard2.0`
+      preserved to mirror Enigma.Core); any change was proposed/confirmed and logged in `RELEASENOTES.md` *Compatibility*.
 - [ ] Clean, warning-free build across all TFMs (`TreatWarningsAsErrors` is on, so a warning is a failure):
       ```bash
       dotnet build Enigma.DataEncryption.slnx -c Release
@@ -73,11 +73,10 @@ expected dependency floors:
 | Target framework | Expected dependencies |
 |---|---|
 | `netstandard2.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `System.Buffers` |
-| `net8.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions` |
 | `net10.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions` |
 
 `PolySharp` must **not** appear — it is compile-only (`PrivateAssets="all"`). `System.Buffers` must appear
-on `netstandard2.0` only; on `net8.0`+ it is framework-provided and referencing it would raise NU1510.
+on `netstandard2.0` only; on `net10.0` it is framework-provided and referencing it would raise NU1510.
 
 ## 5. Push to NuGet
 

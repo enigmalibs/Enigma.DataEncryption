@@ -32,7 +32,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | FEATURE-4A67 | Enigma.Core 1.1.0 upgrade & v1.1.0 release         | DONE      | docs/plan/FEATURE-4A67.md |
 | - PHASE01    | Upgrade to Enigma.Core 1.1.0 & verify              | DONE      | (in FEATURE-4A67.md)      |
 | - PHASE02    | Release v1.1.0                                     | DONE      | (in FEATURE-4A67.md)      |
-| FEATURE-8706 | Drop the net8.0 target framework                   | TODO      | docs/plan/FEATURE-8706.md |
+| FEATURE-8706 | Drop the net8.0 target framework                   | DONE      | docs/plan/FEATURE-8706.md |
 | FEATURE-9C06 | Upgrade to Enigma.Core 3.0.1                       | TODO      | docs/plan/FEATURE-9C06.md |
 | FEATURE-CC90 | NuGet packaging scripts                            | TODO      | docs/plan/FEATURE-CC90.md |
 | FEATURE-E4D7 | Icon for the NuGet package                         | TODO      | docs/plan/FEATURE-E4D7.md |
