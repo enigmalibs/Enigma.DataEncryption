@@ -278,6 +278,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
                 rsaPrivateKeyPem,
                 rsaKeyPassword,
                 RsaOaepHash.Sha256,
+                EncryptionMethod.Hybrid,
                 nameof(rsaPrivateKeyPem));
             kemSecret = MLKemKeyTransport.Decapsulate(
                 _mlKemServiceFactory.CreateMLKemService(parameterSet),

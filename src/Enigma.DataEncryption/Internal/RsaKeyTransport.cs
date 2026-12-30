@@ -71,6 +71,7 @@ internal static class RsaKeyTransport
     /// <param name="privateKeyPem">The recipient's private key, PEM-encoded and already validated.</param>
     /// <param name="keyPassword">The passphrase protecting <paramref name="privateKeyPem"/>, or <see langword="null"/>. Never cleared.</param>
     /// <param name="oaepHash">The OAEP padding hash: the header's for method <c>0x03</c>, SHA-256 for the hybrid.</param>
+    /// <param name="method">The method the container was produced by, for the message.</param>
     /// <param name="paramName">The name of the caller's private-key parameter, for the exception.</param>
     /// <returns>The 32-byte secret, for the caller to clear.</returns>
     /// <exception cref="ArgumentException"><paramref name="privateKeyPem"/> is not a readable RSA private-key PEM.</exception>
@@ -99,6 +100,7 @@ internal static class RsaKeyTransport
         string privateKeyPem,
         char[]? keyPassword,
         RsaOaepHash oaepHash,
+        EncryptionMethod method,
         string paramName)
     {
         byte[] secret;
@@ -121,7 +123,7 @@ internal static class RsaKeyTransport
             CryptoHelpers.Clear(secret);
 
             throw new DataEncryptionFormatException(
-                $"The container's RSAES-OAEP ciphertext holds {length} bytes; it must hold a {DataEncryptionDefaults.DataKeySizeBytes}-byte key.");
+                $"The container's RSAES-OAEP ciphertext holds {length} bytes; a method 0x{(byte)method:X2} container must wrap a {DataEncryptionDefaults.DataKeySizeBytes}-byte key.");
         }
 
         return secret;

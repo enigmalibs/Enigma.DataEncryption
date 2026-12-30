@@ -202,6 +202,7 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
                 privateKeyPem,
                 keyPassword,
                 parsed.RsaOaepHash!.Value,
+                EncryptionMethod.Rsa,
                 nameof(privateKeyPem));
 
             if (!KeyConfirmation.Verify(

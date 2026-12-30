@@ -187,6 +187,7 @@ public sealed class RsaFailureTests(RsaKeyFixture keys)
                 cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains($"{wrappedLength} bytes", exception.Message);
+        Assert.Contains("0x03", exception.Message);
         Assert.False(input.PayloadWasRead);
     }
 
