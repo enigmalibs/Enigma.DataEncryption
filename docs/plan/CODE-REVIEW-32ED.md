@@ -1,8 +1,8 @@
 # CODE-REVIEW-32ED — [Medium] Document blocking derivation
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
-**Branch:** `review/code-review-32ed-document-blocking-derivation`
+**Branch:** `review/code-review-32ed-blocking-derivation`
 **Run:** feature/2026-12-30-net10-core3-review-release
 
 **Finding:** ASYNC-01 · **Severity:** Medium · locations and rationale in `docs/review/2026-12-30-solution.md` § ASYNC-01

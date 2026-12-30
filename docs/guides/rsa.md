@@ -399,6 +399,10 @@ methods in [File operations](file-operations.md), which delete the partial outpu
 - **The RSA operation covers only the 32-byte data key**, so the key size constrains nothing about the
   payload size. Choose the key size for its own reasons; 2048 bits is the practical minimum, 3072 or
   4096 for a longer horizon.
+- **An encrypted private-key PEM makes each decryption slower.** Its passphrase goes through a deliberately
+  slow key derivation on every call, on the calling thread: about 0.6 seconds for a key that Enigma.Core
+  exported. In a desktop application, start the call with `Task.Run`, as shown in
+  [Keep a user interface responsive](password-based.md#keep-a-user-interface-responsive).
 - **The wrapped-key length equals the RSA modulus size in bytes**, so the header is 38 + 256 bytes for
   an RSA-2048 key, 38 + 384 for 3072, and 38 + 512 for 4096 — **whichever OAEP hash you chose**, since the
   hash changes the padding rather than the ciphertext size. It is the one field of an RSA container

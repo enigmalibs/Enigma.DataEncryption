@@ -21,6 +21,12 @@ namespace Enigma.DataEncryption;
 /// Argon2id is memory-hard and therefore much more expensive to attack on GPUs. PBKDF2 remains here
 /// for interoperability and for constrained environments.
 /// </para>
+/// <para>
+/// <b>The key derivation runs on the calling thread.</b> Reading and writing the streams is asynchronous,
+/// but deriving the key is computation: some hundreds of milliseconds at the default iteration count, during which the call does not return and the
+/// cancellation token is not observed. From a user-interface thread, start the call with
+/// <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IPbkdf2DataEncryptionService

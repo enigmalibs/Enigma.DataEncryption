@@ -354,6 +354,8 @@ Cancellation surfaces as `OperationCanceledException`.
 - **The header costs about 1.8 KiB.** For RSA-2048 with ML-KEM-1024 it is 1,866 bytes, once per container.
   Choose a smaller ML-KEM parameter set if that matters more than the margin; the RSA modulus is the other
   lever.
+- **An encrypted RSA private-key PEM makes each decryption slower**, on the calling thread. See the same note
+  in [RSA](rsa.md#notes).
 - **Both public-key operations happen before anything is written**, so a key the library cannot use leaves
   the output stream untouched.
 - **The container stream need not be seekable on decrypt.** The header is read forward exactly once and the

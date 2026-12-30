@@ -26,6 +26,12 @@ namespace Enigma.DataEncryption;
 /// in <b>kibibytes</b>, not as the power-of-two exponent
 /// <c>Enigma.Cryptography.DataEncryption</c> used.
 /// </para>
+/// <para>
+/// <b>The key derivation runs on the calling thread.</b> Reading and writing the streams is asynchronous,
+/// but deriving the key is computation: some hundreds of milliseconds at the default costs, during which the call does not return and the
+/// cancellation token is not observed. From a user-interface thread, start the call with
+/// <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IArgon2DataEncryptionService

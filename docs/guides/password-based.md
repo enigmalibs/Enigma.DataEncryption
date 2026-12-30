@@ -14,7 +14,9 @@ authentication failure rather than a slower or weaker decryption.
 
 Everything is stream-based and asynchronous, so encrypting a multi-gigabyte file uses the same constant
 memory as encrypting a short string. The one exception is Argon2's memory cost, which is deliberately
-large: that is the algorithm working, not the streaming leaking.
+large: that is the algorithm working, not the streaming leaking. The key derivation is not asynchronous: it
+runs on the calling thread, as described in
+[Keep a user interface responsive](#keep-a-user-interface-responsive).
 
 ## Supported key-derivation functions
 
@@ -309,6 +311,30 @@ await service.EncryptAsync(
 Cancellation surfaces as `OperationCanceledException`. The output stream is left with whatever had been
 written when the token fired — for file-to-file work, prefer the extension methods in
 [File operations](file-operations.md), which delete the partial output for you.
+
+### Keep a user interface responsive
+
+Deriving a key is computation, and slow on purpose. At the default costs it takes some hundreds of
+milliseconds, during which `EncryptAsync` or `DecryptAsync` has not returned yet and does not see a
+cancellation. A server or a console tool can ignore this. In a desktop application, start the call on the
+thread pool, or the window freezes:
+
+```csharp
+using System.IO;
+using System.Threading.Tasks;
+using Enigma.DataEncryption;
+
+IArgon2DataEncryptionService service = new Argon2DataEncryptionService();
+
+using MemoryStream input = new([1, 2, 3]);
+using MemoryStream output = new();
+char[] password = "correct horse battery staple".ToCharArray();
+
+// Everything runs on the thread pool; the await resumes on the user-interface thread.
+await Task.Run(() => service.EncryptAsync(input, output, Cipher.Aes256Gcm, password));
+```
+
+A `Progress<int>` created on the user-interface thread still reports there.
 
 ## Notes
 

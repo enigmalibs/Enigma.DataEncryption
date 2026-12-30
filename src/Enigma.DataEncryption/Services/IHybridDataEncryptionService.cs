@@ -52,6 +52,11 @@ namespace Enigma.DataEncryption;
 /// byte encodings, as for <see cref="IMLKemDataEncryptionService"/>. Both are interchangeable with
 /// Enigma.Core's <c>IPublicKeyService.GenerateRsaKey</c> and <c>IMLKemService.GenerateKeyPair</c>.
 /// </para>
+/// <para>
+/// <b>Both public-key operations run on the calling thread.</b> As for
+/// <see cref="IRsaDataEncryptionService"/>, an encrypted RSA private-key PEM makes that take more than half a
+/// second. From a user-interface thread, start such a call with <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IHybridDataEncryptionService

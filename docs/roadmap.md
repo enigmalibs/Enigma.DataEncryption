@@ -41,7 +41,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | CODE-REVIEW-FA69 | [High] I/O errors read as bad container            | DONE      | docs/plan/CODE-REVIEW-FA69.md |
 | CODE-REVIEW-5785 | [Medium] Hybrid: unusable RSA key error            | DONE      | docs/plan/CODE-REVIEW-5785.md |
 | CODE-REVIEW-CBED | [Medium] Duplicated key transport                  | DONE      | docs/plan/CODE-REVIEW-CBED.md |
-| CODE-REVIEW-32ED | [Medium] Document blocking derivation              | TODO      | docs/plan/CODE-REVIEW-32ED.md |
+| CODE-REVIEW-32ED | [Medium] Document blocking derivation              | DONE      | docs/plan/CODE-REVIEW-32ED.md |
 | CODE-REVIEW-9038 | [Medium] Sweeps accept silent success              | TODO      | docs/plan/CODE-REVIEW-9038.md |
 | CODE-REVIEW-A55E | [Medium] Test stack on xUnit 4                     | TODO      | docs/plan/CODE-REVIEW-A55E.md |
 | CODE-REVIEW-3389 | [Medium] Unverified plaintext warning              | TODO      | docs/plan/CODE-REVIEW-3389.md |

@@ -29,6 +29,13 @@ namespace Enigma.DataEncryption;
 /// is unconstrained by the key size. No public-key fingerprint is stored — OAEP unwrap already fails
 /// fast on the wrong key, and the key-confirmation tag covers wrong-credential detection uniformly.
 /// </para>
+/// <para>
+/// <b>The RSA operation runs on the calling thread</b>, after which the streams are read and written
+/// asynchronously. With an unencrypted key it is short. An encrypted private-key PEM is different: its
+/// passphrase goes through a deliberately slow key derivation on every call, which can take more than half a
+/// second and does not observe the cancellation token. From a user-interface thread, start such a call with
+/// <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IRsaDataEncryptionService
