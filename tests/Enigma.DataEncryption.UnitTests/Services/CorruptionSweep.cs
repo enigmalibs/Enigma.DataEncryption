@@ -61,6 +61,18 @@ internal static class CorruptionSweep
         }
     }
 
+    /// <summary>Flips one bit in every byte of the header.</summary>
+    /// <param name="container">An intact container.</param>
+    /// <param name="headerLength">The length of its header, in bytes.</param>
+    /// <returns>One damaged copy per header byte, with a description of the damage.</returns>
+    internal static IEnumerable<(string Damage, byte[] Candidate)> HeaderEdits(byte[] container, int headerLength)
+    {
+        for (int offset = 0; offset < headerLength; offset++)
+        {
+            yield return ($"one bit flipped in header byte {offset}", FormatTestData.WithFlippedBit(container, offset * 8));
+        }
+    }
+
     /// <summary>
     /// Asserts that the intact container decrypts and that every candidate of <see cref="Candidates"/> is
     /// rejected.

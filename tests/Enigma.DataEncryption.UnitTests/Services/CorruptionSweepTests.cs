@@ -72,6 +72,20 @@ public sealed class CorruptionSweepTests
         Assert.Equal(candidates.Count, candidates.Select(c => c.Damage).Distinct().Count());
     }
 
+    /// <summary>One copy per header byte, each different from the original there and nowhere else.</summary>
+    [Fact]
+    public void TheHeaderEditsCoverEveryHeaderByteOnce()
+    {
+        byte[][] edits = [.. CorruptionSweep.HeaderEdits(_intact, 3).Select(edit => edit.Candidate)];
+
+        Assert.Equal(3, edits.Length);
+        for (int offset = 0; offset < edits.Length; offset++)
+        {
+            int[] changed = [.. Enumerable.Range(0, _intact.Length).Where(i => edits[offset][i] != _intact[i])];
+            Assert.Equal([offset], changed);
+        }
+    }
+
     private static Task Strict(byte[] candidate) =>
         candidate.SequenceEqual(_intact)
             ? Task.CompletedTask

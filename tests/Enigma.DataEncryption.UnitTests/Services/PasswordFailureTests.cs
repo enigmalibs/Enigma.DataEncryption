@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Enigma.DataEncryption.UnitTests.Internal;
@@ -250,17 +249,9 @@ public sealed class PasswordFailureTests
         PasswordServiceAdapter adapter = PasswordServiceAdapter.Create(method);
         byte[] container = await PasswordTestData.EncryptToBytesAsync(adapter, PasswordTestData.Plaintext(64));
 
-        for (int offset = 0; offset < adapter.HeaderLength; offset++)
-        {
-            byte[] edited = FormatTestData.WithFlippedBit(container, offset * 8);
-
-            DataEncryptionException exception = await Assert.ThrowsAnyAsync<DataEncryptionException>(
-                () => PasswordTestData.DecryptToBytesAsync(adapter, edited));
-
-            Assert.True(
-                exception is DataEncryptionFormatException or DataDecryptionException,
-                $"Flipping a bit at header offset {offset} raised {exception.GetType().Name}.");
-        }
+        await CorruptionSweep.AssertEveryCandidateIsRejectedAsync(
+            CorruptionSweep.HeaderEdits(container, adapter.HeaderLength),
+            edited => PasswordTestData.DecryptToBytesAsync(adapter, edited));
     }
 
     /// <summary>The structural fields are format errors specifically, not merely "some" error.</summary>

@@ -80,8 +80,8 @@ invalid-Base64 one that used to escape as a bare `FormatException`; the `FormatE
 inside it. `Internal/RsaPemCredential.cs` imports every PEM and re-raises that error under the caller's own
 parameter name, because Enigma.Core 3.x calls its parameter `pem`. §9 was deliberately **not** narrowed
 (re-widening it later would itself be a documented format change), so read it as *what is permitted*, not
-as *what happens*. The four tests in `RsaFailureTests` / `HybridFailureTests` pin the current branch, so
-the next drift here is a red test rather than a surprise.
+as *what happens*. The four tests in `RsaCredentialFailureTests` / `HybridCredentialFailureTests` pin the
+current branch, so the next drift here is a red test rather than a surprise.
 
 **PHASE04 hit the same wall and applied the same rule, so §9 is now asymmetric between the two ML-KEM
 directions on purpose.** `Decapsulate` raises one `CryptographicException` for a malformed private key, a key

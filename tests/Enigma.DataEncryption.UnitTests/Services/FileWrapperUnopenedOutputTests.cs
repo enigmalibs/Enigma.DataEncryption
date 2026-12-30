@@ -41,7 +41,7 @@ public sealed class FileWrapperUnopenedOutputTests
             Path.GetDirectoryName(path)!, "missing", "..", ".", Path.GetFileName(path));
 
         int wrappers = 0;
-        foreach (Func<string, string, Task> invocation in DataEncryptionFileExtensionsTests.PathInvocations())
+        foreach (Func<string, string, Task> invocation in FileWrapperCalls.PathInvocations())
         {
             Assert.Equal(
                 "outputPath",
