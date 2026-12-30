@@ -50,14 +50,20 @@ public interface IArgon2DataEncryptionService
     /// <param name="iterations">
     /// The number of passes over memory (the time cost), written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2Iterations"/> (3).
+    /// Decryption refuses more than <b>64</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2Iterations"/>.
     /// </param>
     /// <param name="memorySizeKb">
     /// The memory cost in kibibytes, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/> (65,536 KiB = 64 MiB).
+    /// Decryption refuses more than <b>1,048,576</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2MemorySizeKb"/>.
     /// </param>
     /// <param name="degreeOfParallelism">
     /// The number of parallel lanes, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/> (4).
+    /// Decryption refuses more than <b>64</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2DegreeOfParallelism"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not
@@ -99,14 +105,20 @@ public interface IArgon2DataEncryptionService
     /// <param name="iterations">
     /// The number of passes over memory (the time cost), written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2Iterations"/> (3).
+    /// Decryption refuses more than <b>64</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2Iterations"/>.
     /// </param>
     /// <param name="memorySizeKb">
     /// The memory cost in kibibytes, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/> (65,536 KiB = 64 MiB).
+    /// Decryption refuses more than <b>1,048,576</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2MemorySizeKb"/>.
     /// </param>
     /// <param name="degreeOfParallelism">
     /// The number of parallel lanes, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/> (4).
+    /// Decryption refuses more than <b>64</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxArgon2DegreeOfParallelism"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not

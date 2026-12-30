@@ -45,6 +45,8 @@ public interface IPbkdf2DataEncryptionService
     /// <param name="iterations">
     /// The PBKDF2 iteration count, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/> (600,000, the OWASP 2023 floor).
+    /// Decryption refuses more than <b>10,000,000</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not
@@ -84,6 +86,8 @@ public interface IPbkdf2DataEncryptionService
     /// <param name="iterations">
     /// The PBKDF2 iteration count, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/> (600,000, the OWASP 2023 floor).
+    /// Decryption refuses more than <b>10,000,000</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not

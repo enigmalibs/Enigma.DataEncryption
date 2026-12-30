@@ -273,6 +273,39 @@ Catching the two exception types separately is what tells a wrong password apart
 service will not process. Both derive from `DataEncryptionException`, so catch that instead when the
 distinction does not matter.
 
+### Encrypt with costs above the default limits
+
+The limits apply to reading only. `EncryptAsync` accepts any cost greater than zero, so it can write a
+container that a reader with the default limits refuses as malformed. The data is not lost: that reader needs
+wider limits.
+
+| Cost | Highest value read by default |
+|---|---|
+| PBKDF2 iterations | 10,000,000 |
+| Argon2 iterations | 64 |
+| Argon2 memory | 1,048,576 KiB (1 GiB) |
+| Argon2 degree of parallelism | 64 |
+
+If you go higher, agree on the limits with every reader first:
+
+```csharp
+using System.IO;
+using System.Threading.Tasks;
+using Enigma.DataEncryption;
+
+IArgon2DataEncryptionService service = new Argon2DataEncryptionService();
+char[] password = "correct horse battery staple".ToCharArray();
+
+using MemoryStream plaintext = new([1, 2, 3]);
+using MemoryStream container = new();
+await service.EncryptAsync(plaintext, container, Cipher.Aes256Gcm, password, iterations: 100);
+
+container.Position = 0;
+using MemoryStream recovered = new();
+DataEncryptionLimits limits = new() { MaxArgon2Iterations = 100 };   // the default, 64, would refuse it
+await service.DecryptAsync(container, recovered, password, limits);
+```
+
 ### Progress and cancellation
 
 Every operation takes an optional `IProgress<int>` and a `CancellationToken`. Progress reports

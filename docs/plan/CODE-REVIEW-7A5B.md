@@ -1,6 +1,6 @@
 # CODE-REVIEW-7A5B — [Low] Costs above the read limits
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7a5b-document-write-costs`
 **Run:** feature/2026-12-30-net10-core3-review-release

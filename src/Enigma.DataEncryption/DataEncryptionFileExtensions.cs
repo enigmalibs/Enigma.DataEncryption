@@ -69,7 +69,10 @@ public static class DataEncryptionFileExtensions
     /// <param name="outputPath">Path of the container file to write. <b>Overwritten if it exists</b>; deleted if the operation fails.</param>
     /// <param name="cipher">The AEAD block cipher to protect the payload with.</param>
     /// <param name="password">The password bytes, used as supplied and never cleared by this method.</param>
-    /// <param name="iterations">The PBKDF2 iteration count. Defaults to <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/>.</param>
+    /// <param name="iterations">
+    /// The PBKDF2 iteration count. Defaults to <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>, decryption needs wider limits.
+    /// </param>
     /// <param name="progress">Optional progress receiver, reporting <b>payload bytes processed</b>.</param>
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
@@ -106,7 +109,10 @@ public static class DataEncryptionFileExtensions
     /// <param name="outputPath">Path of the container file to write. <b>Overwritten if it exists</b>; deleted if the operation fails.</param>
     /// <param name="cipher">The AEAD block cipher to protect the payload with.</param>
     /// <param name="password">The password characters. UTF-8-encoded into a temporary buffer that is cleared before returning; the caller's array is untouched.</param>
-    /// <param name="iterations">The PBKDF2 iteration count. Defaults to <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/>.</param>
+    /// <param name="iterations">
+    /// The PBKDF2 iteration count. Defaults to <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>, decryption needs wider limits.
+    /// </param>
     /// <param name="progress">Optional progress receiver, reporting <b>payload bytes processed</b>.</param>
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
@@ -215,9 +221,18 @@ public static class DataEncryptionFileExtensions
     /// <param name="outputPath">Path of the container file to write. <b>Overwritten if it exists</b>; deleted if the operation fails.</param>
     /// <param name="cipher">The AEAD block cipher to protect the payload with.</param>
     /// <param name="password">The password bytes, used as supplied and never cleared by this method.</param>
-    /// <param name="iterations">Passes over memory. Defaults to <see cref="DataEncryptionDefaults.Argon2Iterations"/>.</param>
-    /// <param name="memorySizeKb">Memory cost in kibibytes. Defaults to <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/>.</param>
-    /// <param name="degreeOfParallelism">Parallel lanes. Defaults to <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/>.</param>
+    /// <param name="iterations">
+    /// Passes over memory. Defaults to <see cref="DataEncryptionDefaults.Argon2Iterations"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2Iterations"/>, decryption needs wider limits.
+    /// </param>
+    /// <param name="memorySizeKb">
+    /// Memory cost in kibibytes. Defaults to <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2MemorySizeKb"/>, decryption needs wider limits.
+    /// </param>
+    /// <param name="degreeOfParallelism">
+    /// Parallel lanes. Defaults to <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2DegreeOfParallelism"/>, decryption needs wider limits.
+    /// </param>
     /// <param name="progress">Optional progress receiver, reporting <b>payload bytes processed</b>.</param>
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
@@ -257,9 +272,18 @@ public static class DataEncryptionFileExtensions
     /// <param name="outputPath">Path of the container file to write. <b>Overwritten if it exists</b>; deleted if the operation fails.</param>
     /// <param name="cipher">The AEAD block cipher to protect the payload with.</param>
     /// <param name="password">The password characters. UTF-8-encoded into a temporary buffer that is cleared before returning; the caller's array is untouched.</param>
-    /// <param name="iterations">Passes over memory. Defaults to <see cref="DataEncryptionDefaults.Argon2Iterations"/>.</param>
-    /// <param name="memorySizeKb">Memory cost in kibibytes. Defaults to <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/>.</param>
-    /// <param name="degreeOfParallelism">Parallel lanes. Defaults to <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/>.</param>
+    /// <param name="iterations">
+    /// Passes over memory. Defaults to <see cref="DataEncryptionDefaults.Argon2Iterations"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2Iterations"/>, decryption needs wider limits.
+    /// </param>
+    /// <param name="memorySizeKb">
+    /// Memory cost in kibibytes. Defaults to <see cref="DataEncryptionDefaults.Argon2MemorySizeKb"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2MemorySizeKb"/>, decryption needs wider limits.
+    /// </param>
+    /// <param name="degreeOfParallelism">
+    /// Parallel lanes. Defaults to <see cref="DataEncryptionDefaults.Argon2DegreeOfParallelism"/>.
+    /// Above <see cref="DataEncryptionLimits.MaxArgon2DegreeOfParallelism"/>, decryption needs wider limits.
+    /// </param>
     /// <param name="progress">Optional progress receiver, reporting <b>payload bytes processed</b>.</param>
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
