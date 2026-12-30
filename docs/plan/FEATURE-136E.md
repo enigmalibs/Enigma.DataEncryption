@@ -18,7 +18,7 @@
 > from scratch. Note that reviving it means a **new work item** — per the skill, an `ABANDONED` item is
 > never brought back to `TODO`.
 
-**Status:** ABANDONED — migration need never materialized; no replacement item
+**Status:** ABANDONED
 **Type:** FEATURE (single-phase)
 **Suggested branch:** `feature/feature-136e-legacy-reader`
 **Depends on:** FEATURE-11B6 (complete)
