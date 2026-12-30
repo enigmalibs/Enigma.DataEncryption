@@ -24,7 +24,7 @@ public sealed class KeyConfirmationTests
     /// <c>0x01</c>, version <c>0x10</c>, cipher <c>0x01</c>, nonce <c>00</c>–<c>0B</c>, salt
     /// <c>10</c>–<c>1F</c>, and 600,000 iterations as <c>C0 27 09 00</c>.
     /// </summary>
-    private static readonly byte[] HeaderBytesBeforeTag =
+    private static readonly byte[] _headerBytesBeforeTag =
     [
         0xEC, 0xDE, 0x01, 0x10, 0x01,
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
@@ -36,7 +36,7 @@ public sealed class KeyConfirmationTests
     /// The tag those 37 bytes produce under <c>K = 00 01 … 1F</c>. Computed independently of this
     /// library.
     /// </summary>
-    private static readonly byte[] ExpectedTag =
+    private static readonly byte[] _expectedTag =
     [
         0xA5, 0x80, 0xEB, 0xC0, 0x66, 0x43, 0x3D, 0x13,
         0xF6, 0x42, 0x29, 0x24, 0x5C, 0x69, 0xC4, 0xE3,
@@ -46,24 +46,24 @@ public sealed class KeyConfirmationTests
 
     [Fact]
     public void ComputeTag_MatchesTheHardCodedVector() =>
-        Assert.Equal(ExpectedTag, KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag));
+        Assert.Equal(_expectedTag, KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag));
 
     [Fact]
     public void ComputeTag_Returns16Bytes() =>
         Assert.Equal(
             DataEncryptionDefaults.KeyConfirmationTagSizeBytes,
-            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag).Length);
+            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag).Length);
 
     [Fact]
     public void ComputeTag_IsDeterministic() =>
         Assert.Equal(
-            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag),
-            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag));
+            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag),
+            KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag));
 
     [Fact]
     public void Verify_AcceptsTheRightTag() =>
         Assert.True(KeyConfirmation.Verify(
-            Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag, ExpectedTag));
+            Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag, _expectedTag));
 
     /// <summary>Every single-bit change to the tag must be rejected — all 128 of them.</summary>
     [Theory]
@@ -79,19 +79,19 @@ public sealed class KeyConfirmationTests
         Assert.False(KeyConfirmation.Verify(
             Hmac(),
             FormatTestData.DataKey(),
-            HeaderBytesBeforeTag,
-            FormatTestData.WithFlippedBit(ExpectedTag, bitIndex)));
+            _headerBytesBeforeTag,
+            FormatTestData.WithFlippedBit(_expectedTag, bitIndex)));
 
     [Fact]
     public void Verify_RejectsEveryBitFlippedTag()
     {
-        for (int bitIndex = 0; bitIndex < ExpectedTag.Length * 8; bitIndex++)
+        for (int bitIndex = 0; bitIndex < _expectedTag.Length * 8; bitIndex++)
         {
             Assert.False(KeyConfirmation.Verify(
                 Hmac(),
                 FormatTestData.DataKey(),
-                HeaderBytesBeforeTag,
-                FormatTestData.WithFlippedBit(ExpectedTag, bitIndex)));
+                _headerBytesBeforeTag,
+                FormatTestData.WithFlippedBit(_expectedTag, bitIndex)));
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class KeyConfirmationTests
     {
         byte[] otherKey = FormatTestData.WithFlippedBit(FormatTestData.DataKey(), 0);
 
-        Assert.False(KeyConfirmation.Verify(Hmac(), otherKey, HeaderBytesBeforeTag, ExpectedTag));
+        Assert.False(KeyConfirmation.Verify(Hmac(), otherKey, _headerBytesBeforeTag, _expectedTag));
     }
 
     /// <summary>
@@ -125,27 +125,27 @@ public sealed class KeyConfirmationTests
         Assert.False(KeyConfirmation.Verify(
             Hmac(),
             FormatTestData.DataKey(),
-            FormatTestData.WithFlippedBit(HeaderBytesBeforeTag, offset * 8),
-            ExpectedTag));
+            FormatTestData.WithFlippedBit(_headerBytesBeforeTag, offset * 8),
+            _expectedTag));
 
     /// <summary>Every byte of the header is covered, not merely the fields a hand-picked list names.</summary>
     [Fact]
     public void Verify_RejectsAnEditAtEveryHeaderOffset()
     {
-        for (int offset = 0; offset < HeaderBytesBeforeTag.Length; offset++)
+        for (int offset = 0; offset < _headerBytesBeforeTag.Length; offset++)
         {
             Assert.False(KeyConfirmation.Verify(
                 Hmac(),
                 FormatTestData.DataKey(),
-                FormatTestData.WithFlippedBit(HeaderBytesBeforeTag, offset * 8),
-                ExpectedTag));
+                FormatTestData.WithFlippedBit(_headerBytesBeforeTag, offset * 8),
+                _expectedTag));
         }
     }
 
     [Fact]
     public void Verify_RejectsATagOfTheWrongLength() =>
         Assert.False(KeyConfirmation.Verify(
-            Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag, FormatTestData.Sequence(0x00, 15)));
+            Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag, FormatTestData.Sequence(0x00, 15)));
 
     /// <summary>
     /// A different header of the same length must produce a different tag — the tag is a MAC over the
@@ -154,9 +154,9 @@ public sealed class KeyConfirmationTests
     [Fact]
     public void ComputeTag_DependsOnTheHeaderBytes()
     {
-        byte[] tag = KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag);
+        byte[] tag = KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag);
         byte[] otherTag = KeyConfirmation.ComputeTag(
-            Hmac(), FormatTestData.DataKey(), FormatTestData.WithFlippedBit(HeaderBytesBeforeTag, 40));
+            Hmac(), FormatTestData.DataKey(), FormatTestData.WithFlippedBit(_headerBytesBeforeTag, 40));
 
         Assert.NotEqual(tag, otherTag);
     }
@@ -168,9 +168,9 @@ public sealed class KeyConfirmationTests
     [Fact]
     public void ComputeTag_DependsOnTheDataKey()
     {
-        byte[] tag = KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), HeaderBytesBeforeTag);
+        byte[] tag = KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), _headerBytesBeforeTag);
         byte[] otherTag = KeyConfirmation.ComputeTag(
-            Hmac(), FormatTestData.WithFlippedBit(FormatTestData.DataKey(), 255), HeaderBytesBeforeTag);
+            Hmac(), FormatTestData.WithFlippedBit(FormatTestData.DataKey(), 255), _headerBytesBeforeTag);
 
         Assert.NotEqual(tag, otherTag);
     }
@@ -184,7 +184,7 @@ public sealed class KeyConfirmationTests
     {
         byte[] dataKey = FormatTestData.DataKey();
 
-        KeyConfirmation.ComputeTag(Hmac(), dataKey, HeaderBytesBeforeTag);
+        KeyConfirmation.ComputeTag(Hmac(), dataKey, _headerBytesBeforeTag);
 
         Assert.Equal(FormatTestData.DataKey(), dataKey);
     }
@@ -193,10 +193,10 @@ public sealed class KeyConfirmationTests
     [Fact]
     public void ComputeTag_DoesNotModifyTheHeaderBytes()
     {
-        byte[] header = (byte[])HeaderBytesBeforeTag.Clone();
+        byte[] header = (byte[])_headerBytesBeforeTag.Clone();
 
         KeyConfirmation.ComputeTag(Hmac(), FormatTestData.DataKey(), header);
 
-        Assert.Equal(HeaderBytesBeforeTag, header);
+        Assert.Equal(_headerBytesBeforeTag, header);
     }
 }

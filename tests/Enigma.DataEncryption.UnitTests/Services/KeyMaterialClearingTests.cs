@@ -264,24 +264,8 @@ public sealed class KeyMaterialClearingTests
     {
         internal List<byte[]> Keys { get; } = [];
 
-        public IHmacService CreateHmacSha1Service(int bufferSize = 4096) => Wrap(bufferSize, "sha1");
-
-        public IHmacService CreateHmacSha256Service(int bufferSize = 4096) => Wrap(bufferSize, "sha256");
-
-        public IHmacService CreateHmacSha512Service(int bufferSize = 4096) => Wrap(bufferSize, "sha512");
-
-        private IHmacService Wrap(int bufferSize, string algorithm)
-        {
-            HmacServiceFactory real = new();
-            IHmacService inner = algorithm switch
-            {
-                "sha1" => real.CreateHmacSha1Service(bufferSize),
-                "sha512" => real.CreateHmacSha512Service(bufferSize),
-                _ => real.CreateHmacSha256Service(bufferSize),
-            };
-
-            return new RecordingHmacService(inner, Keys);
-        }
+        public IHmacService Create(HmacAlgorithm algorithm, int bufferSize = 4096) =>
+            new RecordingHmacService(new HmacServiceFactory().Create(algorithm, bufferSize), Keys);
 
         private sealed class RecordingHmacService(IHmacService inner, List<byte[]> keys) : IHmacService
         {

@@ -82,7 +82,10 @@ public interface IMLKemDataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="privateKey">
     /// The recipient's ML-KEM private (decapsulation) key, in its raw expanded FIPS 203 encoding. The
     /// array is neither mutated nor cleared: the caller owns its lifetime.
@@ -108,9 +111,17 @@ public interface IMLKemDataEncryptionService
     /// shared secret and the key-confirmation key are cleared before returning; the caller-supplied
     /// <paramref name="privateKey"/> is not.
     /// </para>
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="privateKey"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="privateKey"/> is empty.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid ML-KEM container, its parameter-set byte is undefined, or the encapsulation length is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">
     /// The private key does not match the container (key-confirmation mismatch), the payload fails

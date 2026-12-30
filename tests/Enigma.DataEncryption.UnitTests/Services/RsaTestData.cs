@@ -152,6 +152,14 @@ internal static class RsaTestData
     internal static string GoldenEncryptedPrivateKeyPem() =>
         ContainerFixtures.ReadText("rsa-2048-private-encrypted.pem");
 
+    /// <summary>
+    /// The same committed private key in the traditional OpenSSL envelope (<c>RSA PRIVATE KEY</c> with
+    /// <c>DEK-Info</c>), the form Enigma.Core 1.x wrote, protected by <see cref="GoldenPemPassphrase"/>.
+    /// </summary>
+    /// <returns>The PEM text.</returns>
+    internal static string GoldenTraditionalEncryptedPrivateKeyPem() =>
+        ContainerFixtures.ReadText("rsa-2048-private-encrypted-traditional.pem");
+
     /// <summary>A fresh copy of <see cref="GoldenPemPassphrase"/> as characters.</summary>
     /// <returns>The passphrase characters.</returns>
     internal static char[] GoldenPemPassphraseChars() => GoldenPemPassphrase.ToCharArray();
@@ -193,7 +201,7 @@ internal static class RsaTestData
         string publicKeyPem,
         RsaOaepHash oaepHash = RsaOaepHash.Sha256) =>
         new PublicKeyServiceFactory().CreatePublicKeyService()
-            .EncryptOaep(data, publicKeyPem, oaepHash);
+            .EncryptOaep(data, RsaKey.ImportPublicKeyPem(publicKeyPem), oaepHash);
 
     /// <summary>Unwraps with the same OAEP parameters the format uses.</summary>
     /// <param name="wrappedKey">The OAEP ciphertext.</param>
@@ -207,7 +215,7 @@ internal static class RsaTestData
         char[]? keyPassword = null,
         RsaOaepHash oaepHash = RsaOaepHash.Sha256) =>
         new PublicKeyServiceFactory().CreatePublicKeyService()
-            .DecryptOaep(wrappedKey, privateKeyPem, oaepHash, keyPassword);
+            .DecryptOaep(wrappedKey, RsaKey.ImportPrivateKeyPem(privateKeyPem, keyPassword), oaepHash);
 
     /// <summary>All four ciphers, for the theories that sweep them.</summary>
     internal static Cipher[] AllCiphers =>

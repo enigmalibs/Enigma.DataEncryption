@@ -44,7 +44,10 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
     public static IServiceCollection AddEnigmaDataEncryption(this IServiceCollection services)
     {
-        if (services is null) throw new ArgumentNullException(nameof(services));
+        if (services is null)
+        {
+            throw new ArgumentNullException(nameof(services));
+        }
 
         // Enigma.Core primitives. All are sealed, parameterless and stateless.
         services.TryAddSingleton<IBlockCipherServiceFactory, BlockCipherServiceFactory>();

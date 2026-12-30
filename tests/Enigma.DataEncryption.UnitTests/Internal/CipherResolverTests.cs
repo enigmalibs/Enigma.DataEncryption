@@ -15,7 +15,7 @@ namespace Enigma.DataEncryption.UnitTests.Internal;
 /// </summary>
 public sealed class CipherResolverTests
 {
-    private static readonly IBlockCipherServiceFactory Factory = new BlockCipherServiceFactory();
+    private static readonly IBlockCipherServiceFactory _factory = new BlockCipherServiceFactory();
 
     [Theory]
     [InlineData(Cipher.Aes256Gcm)]
@@ -23,7 +23,7 @@ public sealed class CipherResolverTests
     [InlineData(Cipher.Serpent256Gcm)]
     [InlineData(Cipher.Camellia256Gcm)]
     public void Resolve_MapsEveryDefinedCipherToANonNullService(Cipher cipher) =>
-        Assert.NotNull(CipherResolver.Resolve(Factory, cipher));
+        Assert.NotNull(CipherResolver.Resolve(_factory, cipher));
 
     /// <summary>
     /// The four ciphers must map to four <i>different</i> algorithms, not all to AES.
@@ -55,7 +55,7 @@ public sealed class CipherResolverTests
         using MemoryStream input = new(FormatTestData.Sequence(0xA0, 32), writable: false);
         using MemoryStream output = new();
 
-        await CipherResolver.Resolve(Factory, cipher).EncryptAsync(
+        await CipherResolver.Resolve(_factory, cipher).EncryptAsync(
             input,
             output,
             FormatTestData.DataKey(),
@@ -72,7 +72,7 @@ public sealed class CipherResolverTests
 
     [Fact]
     public void Resolve_ThrowsFormat_ForAnUndefinedCipher() =>
-        Assert.Throws<DataEncryptionFormatException>(() => CipherResolver.Resolve(Factory, (Cipher)0x09));
+        Assert.Throws<DataEncryptionFormatException>(() => CipherResolver.Resolve(_factory, (Cipher)0x09));
 
     // --- The header path ------------------------------------------------------------------------
 

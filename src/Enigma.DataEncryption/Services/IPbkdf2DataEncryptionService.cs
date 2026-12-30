@@ -21,6 +21,12 @@ namespace Enigma.DataEncryption;
 /// Argon2id is memory-hard and therefore much more expensive to attack on GPUs. PBKDF2 remains here
 /// for interoperability and for constrained environments.
 /// </para>
+/// <para>
+/// <b>The key derivation runs on the calling thread.</b> Reading and writing the streams is asynchronous,
+/// but deriving the key is computation: some hundreds of milliseconds at the default iteration count, during which the call does not return and the
+/// cancellation token is not observed. From a user-interface thread, start the call with
+/// <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IPbkdf2DataEncryptionService
@@ -39,6 +45,8 @@ public interface IPbkdf2DataEncryptionService
     /// <param name="iterations">
     /// The PBKDF2 iteration count, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/> (600,000, the OWASP 2023 floor).
+    /// Decryption refuses more than <b>10,000,000</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not
@@ -78,6 +86,8 @@ public interface IPbkdf2DataEncryptionService
     /// <param name="iterations">
     /// The PBKDF2 iteration count, written into the header. Defaults to
     /// <see cref="DataEncryptionDefaults.Pbkdf2Iterations"/> (600,000, the OWASP 2023 floor).
+    /// Decryption refuses more than <b>10,000,000</b> by default: to use a higher value, every reader must raise
+    /// <see cref="DataEncryptionLimits.MaxPbkdf2Iterations"/>.
     /// </param>
     /// <param name="progress">
     /// Optional progress receiver, reporting <b>payload bytes processed</b>. Header bytes are not
@@ -111,7 +121,10 @@ public interface IPbkdf2DataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="password">
     /// The password bytes, used as supplied. The array is neither mutated nor cleared: the caller
     /// owns both its encoding and its lifetime.
@@ -130,9 +143,17 @@ public interface IPbkdf2DataEncryptionService
     /// Neither stream is disposed, and both are left wherever the operation ended. The data key and
     /// the key-confirmation key derived internally are cleared before returning; the caller-supplied
     /// <paramref name="password"/> is not.
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid PBKDF2 container, or a field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong (key-confirmation mismatch), or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
@@ -152,7 +173,10 @@ public interface IPbkdf2DataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="password">
     /// The password characters. They are UTF-8-encoded into a temporary buffer which is cleared
     /// before returning; the caller's own array is neither mutated nor cleared.
@@ -171,9 +195,17 @@ public interface IPbkdf2DataEncryptionService
     /// Neither stream is disposed, and both are left wherever the operation ended. The data key and
     /// the key-confirmation key derived internally are cleared before returning; the caller-supplied
     /// <paramref name="password"/> is not.
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid PBKDF2 container, or a field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong (key-confirmation mismatch), or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>

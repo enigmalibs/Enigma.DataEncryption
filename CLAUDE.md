@@ -5,8 +5,10 @@ Guidance for Claude Code (and other AI agents) working in this repository.
 ## Current state
 
 **The five implemented methods are functionally complete, and the library is published.** **v1.0.0 shipped
-to nuget.org on 2026-07-31**; `FEATURE-4A67` then moved it to Enigma.Core 1.1.0 (BouncyCastle 2.7.0) and
-prepared **v1.1.0**, which the maintainer tags and publishes from `docs/RELEASE.md`. `FEATURE-F612` (a full
+to nuget.org on 2026-07-31**, and v1.1.0 followed with Enigma.Core 1.1.0 (BouncyCastle 2.7.0). **v1.2.0 is
+prepared** by `FEATURE-1A11`, and the maintainer tags and publishes it from `docs/RELEASE.md`: it moves to
+Enigma.Core 3.0.1, drops the `net8.0` build and fixes the 16 findings of the solution review of 2026-12-30
+(`docs/review/2026-12-30-solution.md`, one `CODE-REVIEW` item for each finding). `FEATURE-F612` (a full
 adversarial audit, whose findings become a `CODE-REVIEW` item) is a **post-release** audit running
 alongside, not a gate on shipping — its fixes land in a later 1.x.
 See *Dev workflow* below; `docs/roadmap.md` is authoritative. `FEATURE-67FD` stood up the git
@@ -36,7 +38,7 @@ seam — all fully XML-documented.
 - **`PHASE05`** — the inspector, the twelve file-path extensions, and the cross-cutting suites that needed
   all four methods present: a generated malformed-input sweep (asserting the exception is always one of the
   two container types and never an indexing, allocation or unwrapped Enigma.Core failure — now ~4,700 cases
-  per TFM, after `FEATURE-5A30` added a fifth shape and `FEATURE-0D64` a fifth edited selector),
+  after `FEATURE-5A30` added a fifth shape and `FEATURE-0D64` a fifth edited selector),
   thread-safety for all five singletons, DI round-trips through resolved services, and
   an executable inventory of every committed fixture.
 
@@ -57,28 +59,31 @@ asserts their equality, where it once asserted a one-byte difference), and the h
 `0x05` alone. Format version stayed `0x10`.
 
 **Nothing in the library throws `NotImplementedException` any more.** All six services, the file-path
-extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~28,272 tests over both
-test TFMs, with the library at ~98% line / ~92% branch coverage.
+extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~14,244 tests on
+`net10.0`, with the library at ~97% line / ~92% branch coverage.
 
-Two behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
+Three behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
 either file is opened** (the output is `FileMode.Create`, so validating later would truncate a caller's
-existing file only to delete it again), and **the output handle is closed before the cleanup delete runs**
-(deleting a file the process still holds open fails on Windows). Both are asserted; neither is incidental.
+existing file only to delete it again), **the output handle is closed before the cleanup delete runs**
+(deleting a file the process still holds open fails on Windows), and **the cleanup deletes only an output this
+call has opened**. Until `CODE-REVIEW-7479` it did not, and encrypting a file onto itself deleted the only copy.
+All three are asserted; none is incidental.
 
 One thing PHASE03 settled that matters beyond it: **Enigma.Core reports a wrong RSA private key and an
 undecryptable private-key PEM identically**, so `docs/format.md` §9 now wraps both as
 `DataDecryptionException` (cause preserved as `InnerException`) and reserves the propagate-unwrapped rule
 for PEMs that cannot be *parsed* (`ArgumentException` / `FormatException`). Do not try to re-split them by
-message text.
+message text. (Since Enigma.Core 2.0.0 the key import and the unwrap are separate calls, so they *could* be
+told apart; the mapping is a published contract and stays.)
 
-**§9 permits both of those types, but only one of them actually fires now.** `FEATURE-4A67` moved the
-library to Enigma.Core 1.1.0 / BouncyCastle 2.7.0, whose PEM reader wraps a Base64 decode failure in an
-`IOException` — which Enigma.Core maps to `ArgumentException`. So an unparseable PEM raises
-**`ArgumentException`** in every case, including the invalid-Base64 one that used to escape as a bare
-`FormatException`; the `FormatException` survives nested inside it. §9 was deliberately **not** narrowed
+**§9 permits both of those types, but only one of them actually fires now.** Since `FEATURE-4A67`
+(BouncyCastle 2.7.0) an unparseable PEM raises **`ArgumentException`** in every case, including the
+invalid-Base64 one that used to escape as a bare `FormatException`; the `FormatException` survives nested
+inside it. `Internal/RsaPemCredential.cs` imports every PEM and re-raises that error under the caller's own
+parameter name, because Enigma.Core 3.x calls its parameter `pem`. §9 was deliberately **not** narrowed
 (re-widening it later would itself be a documented format change), so read it as *what is permitted*, not
-as *what happens*. The four tests in `RsaFailureTests` / `HybridFailureTests` pin the current branch, so
-the next drift here is a red test rather than a surprise.
+as *what happens*. The four tests in `RsaCredentialFailureTests` / `HybridCredentialFailureTests` pin the
+current branch, so the next drift here is a red test rather than a surprise.
 
 **PHASE04 hit the same wall and applied the same rule, so §9 is now asymmetric between the two ML-KEM
 directions on purpose.** `Decapsulate` raises one `CryptographicException` for a malformed private key, a key
@@ -177,7 +182,10 @@ Directory.Packages.props             Central Package Management (all package ver
 .editorconfig                        Code style + analyzer severities
 global.json                          SDK 10.0.100 (latestFeature); test runner = Microsoft.Testing.Platform
 README.md                            Packed nuget.org landing page (FEATURE-07DA PHASE03) — prose-only docs pointers
-RELEASENOTES.md                      First-release notes; the single release-notes source (no CHANGELOG.md)
+RELEASENOTES.md                      Release notes, newest first; the single release-notes source (no CHANGELOG.md)
+packaging/                           pack.sh / pack.ps1 / pack.bat — clean the repository and pack into artifacts/
+                                     (they run `git clean -dxf`: never run them with uncommitted new files)
+packaging/icon/                      The package icon, a copy of the 128 px file of the Branding folder
 SECURITY.md                          Security policy — GitHub private vulnerability reporting, no email address
 LICENSE.md                           MIT; named by PackageLicenseFile and packed
 src/Enigma.DataEncryption/           The library
@@ -186,12 +194,13 @@ src/Enigma.DataEncryption/           The library
   DataEncryptionDefaults.cs          Format version, fixed sizes, default KDF costs
   DataEncryptionLimits.cs            Header-field upper bounds (+ the shared Default)
   EncryptedDataHeader.cs             Parsed header record returned by the inspector
-  DataEncryptionFileExtensions.cs    File-path wrappers (14 extension methods)
+  DataEncryptionFileExtensions.cs    File-path wrappers: the shared file handling (open, clean up, path checks)
+  DataEncryptionFileExtensions.*.cs  The 14 extension methods, one file per method (partial class)
   ServiceCollectionExtensions.cs     AddEnigmaDataEncryption() — ns Microsoft.Extensions.DependencyInjection
   Exceptions/                        DataEncryptionException + Format/Decryption subclasses
   Services/                          The 5 encryption services + the inspector (interface + impl)
   Internal/                          The format machinery (all internal — see below)
-    HeaderWriter.cs                  Builds, tags, writes and returns each of the 4 header shapes
+    HeaderWriter.cs                  Builds, tags, writes and returns each of the 5 header shapes
     HeaderReader.cs                  Parses a header, tee-ing the AAD; translates Enigma.Core's stream failures
     ParsedHeader.cs                  Reader result: public header + raw AAD + method-specific key material
     CipherResolver.cs                Cipher ↔ header byte, and Cipher → IBlockCipherService
@@ -199,6 +208,11 @@ src/Enigma.DataEncryption/           The library
     LimitsValidator.cs               Bounds every cost/length field before any allocation or KDF work
     PayloadCipher.cs                 The shared GCM payload stage (header as AAD) + the AEAD-failure translation
     PasswordCredential.cs            Password validation + the char[] → UTF-8 encoding both KDF methods share
+    CostParameters.cs                Validation of the KDF costs a caller passes, for the services and the file wrappers
+    MLKemKeyCredential.cs            Validation of a raw ML-KEM key, for methods 0x04 and 0x05 and the file wrappers
+    RsaPemCredential.cs              PEM validation + import into Enigma.Core's RsaKey, for methods 0x03 and 0x05
+    RsaKeyTransport.cs               RSAES-OAEP wrap/unwrap + its error mapping, for methods 0x03 and 0x05
+    MLKemKeyTransport.cs             ML-KEM encapsulate/decapsulate + its error mapping, for methods 0x04 and 0x05
     HybridKeyCombiner.cs             Method 0x05's split-key-PRF combiner (§3.5.1) — see the note above
     CryptoHelpers.cs                 FixedTimeEquals + Clear(params byte[]?[])
     FormatLayout.cs                  Magic bytes + the 5 header lengths (computed, not literal)
@@ -227,7 +241,7 @@ docs/RELEASE.md                      Release runbook (FEATURE-07DA PHASE04) — 
 docs/roadmap.md                      Work-item registry
 docs/plan/                           Per-item plans
 docs/done/                           Per-dev completion records
-docs/review/                         Audit findings reports — does not exist yet; created by FEATURE-F612 (repo-only, not packed)
+docs/review/                         Code-review reports, Markdown + HTML (repo-only, not packed); FEATURE-F612 adds its audit report here
 ```
 
 Note the folders under `src/` are **organisational only** — every public type lives in the flat
@@ -239,19 +253,21 @@ no UI or CLI project, now or ever.
 
 ## Target frameworks & dependencies
 
-- Library multi-targets **`netstandard2.0;net8.0;net10.0`** — mirroring Enigma.Core, so no consumer of
+- Library multi-targets **`netstandard2.0;net10.0`** — mirroring Enigma.Core, so no consumer of
   Enigma.Core is excluded.
-- Test project targets **`net8.0;net10.0`**. `netstandard2.0` is never a test TFM; its polyfill surface
-  is exercised through the `net8.0` paths.
-- Runtime dependencies: **Enigma.Core 1.1.0** (which puts the transitive **BouncyCastle.Cryptography**
+- Test project targets **`net10.0`**. `netstandard2.0` is never a test TFM, so no test runs that build: it is
+  proven by compiling without a warning. .NET 8 and .NET 9 applications get it (`FEATURE-8706` dropped `net8.0`
+  and ran the suite against it once). Do that again when you change an `#if NETSTANDARD2_0` branch.
+- Runtime dependencies: **Enigma.Core 3.0.1** (which puts the transitive **BouncyCastle.Cryptography**
   floor at **2.7.0**) and **Microsoft.Extensions.DependencyInjection.Abstractions 9.0.18** (all TFMs).
 - `System.Buffers` and **PolySharp** (compile-only, `PrivateAssets=all`) are referenced on
-  **netstandard2.0 only** — referencing `System.Buffers` on net8.0+ raises NU1510 and fails the
+  **netstandard2.0 only** — referencing `System.Buffers` on net10.0 raises NU1510 and fails the
   zero-warnings build. PolySharp is what makes `init`/`required` members and the nullable-analysis
   attributes available on netstandard2.0.
-- **Test-only:** `xunit.v3`, `coverlet.collector`, and **Microsoft.Extensions.DependencyInjection
-  9.0.18** — the concrete container, needed to build a real `ServiceProvider` in the DI tests. The
-  library depends on the *Abstractions* alone; this reference must never migrate into it.
+- **Test-only:** `xunit.v3`, `Microsoft.Testing.Extensions.CodeCoverage`, and
+  **Microsoft.Extensions.DependencyInjection 9.0.18** — the concrete container, needed to build a real
+  `ServiceProvider` in the DI tests. The library depends on the *Abstractions* alone; this reference must
+  never migrate into it.
 - All versions are managed centrally in `Directory.Packages.props` — never put `Version=` on a
   `<PackageReference>`.
 
@@ -270,17 +286,18 @@ dotnet test --solution Enigma.DataEncryption.slnx -c Release
 
 Note the `--solution` flag: on the .NET 10 SDK in MTP mode, `dotnet test <Solution>.slnx` is rejected.
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk` and
-**no** `xunit.runner.visualstudio` — both break the Microsoft Testing Platform.
+Tests are **MTP-native**: `xunit.v3` 4.x + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk`, **no** `xunit.runner.visualstudio` and **no** `coverlet.collector`: those three are
+VSTest packages, and the first two break the Microsoft Testing Platform. For a coverage report:
 
-**The test host is pinned to MTP *v1*, and one package must not be bumped past it.** `xunit.v3` 3.2.2
-ships `xunit.v3.core.mtp-v1` and pulls `Microsoft.Testing.Platform.MSBuild` 1.9.1, so
-`Microsoft.Testing.Extensions.CodeCoverage` is capped at the **18.0.x** line (18.0.6) — 18.1.0 and later
-depend on `Microsoft.Testing.Platform` 2.x. The pairing fails in a way that is easy to misread as success:
-the solution **builds clean with zero warnings**, then the test host dies at startup with
-`TypeLoadException: … 'IDataConsumer' …` and **zero tests run** on both TFMs. `FEATURE-4A67` PHASE01 hit
-this; the constraint is also recorded as a comment in `Directory.Packages.props`. Lifting it needs
-`xunit.v3` 4.x, which is prerelease as of 2026-08-01 — the two move together.
+```bash
+dotnet test --solution Enigma.DataEncryption.slnx -c Release -- --coverage --coverage-output-format cobertura
+```
+
+**The two test packages must agree on the major version of the Microsoft Testing Platform** (2.x since
+`CODE-REVIEW-A55E`). A mismatch is easy to misread as success: the solution **builds clean with zero warnings**,
+then the test host dies at startup with a `TypeLoadException` and **zero tests run**. After changing either
+package, check the number of tests that ran, not only the exit code of the build.
 
 ## Conventions
 
@@ -298,9 +315,9 @@ this; the constraint is also recorded as a comment in `Directory.Packages.props`
   Two constraints the guides depend on: they are **repo-only and never packed**, so their relative links
   (including `../format.md`) are correct as written and must not become absolute URLs — and the packed
   root `README.md` must therefore point at them in prose, with no clickable `docs/…` link.
-- **Packaging metadata.** All 12 NuGet properties are now present in the library csproj
-  (`FEATURE-07DA` PHASE01), together with the `None` `ItemGroup` that packs `README.md` and
-  `LICENSE.md`. Two omissions there are deliberate, not oversights: **`GeneratePackageOnBuild` is
+- **Packaging metadata.** All 12 NuGet properties, plus `PackageIcon`, are present in the library csproj
+  (`FEATURE-07DA` PHASE01), together with the `None` `ItemGroup` that packs `README.md`,
+  `LICENSE.md` and the icon (`packaging/icon/`, `FEATURE-E4D7`). Two omissions there are deliberate, not oversights: **`GeneratePackageOnBuild` is
   off** (the package is packed explicitly by the release step, never on every local build) and **no
   symbol properties** are set, so a release ships exactly one file, the `.nupkg`. `PackageReleaseNotes`
   now mirrors the top of `RELEASENOTES.md` (PHASE03) and ends `See RELEASENOTES.md for the full details.`
@@ -323,13 +340,14 @@ written. Commits are left to the maintainer.
 The sequence was a hard dependency chain: `FEATURE-67FD` (done) → `FEATURE-00E7` (done — format spec +
 API skeleton) → `FEATURE-11B6` (done — all five phases) → `FEATURE-07DA` (done — all four phases; the
 package, the docs and the runbook) → `FEATURE-5A30` (done — hybrid method `0x05`) → `FEATURE-0D64`
-(done — selectable RSA-OAEP hash) → **v1.0.0 published** → `FEATURE-4A67` (Enigma.Core 1.1.0 + v1.1.0).
+(done — selectable RSA-OAEP hash) → **v1.0.0 published** → `FEATURE-4A67` (Enigma.Core 1.1.0) → **v1.1.0
+published** → the items of 2026-12-30 (Enigma.Core 3.0.1, solution review, `FEATURE-1A11` for v1.2.0).
 `FEATURE-F612` (adversarial audit, report only) runs alongside, and the **`CODE-REVIEW`** item its report
 mints ships in a later 1.x.
 
 **v1.0.0 was published to nuget.org on 2026-07-31** and is tagged bare **`1.0.0`**. The library is a
 released package, not a pre-release one, and `docs/RELEASE.md` is the runbook the maintainer runs for each
-subsequent version.
+subsequent version. The packed `README.md` holds **no relative link**: nuget.org resolves none.
 
 **The pre-publication format window is CLOSED.** While it was open, no container existed outside this
 repository, which is what let `FEATURE-5A30` add a header shape and three fixtures, and `FEATURE-0D64` move

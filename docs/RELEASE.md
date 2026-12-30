@@ -18,8 +18,8 @@ Run from the repository root, on the branch that will be merged:
       It duplicates the top of `RELEASENOTES.md` as prose — the two are kept in step by hand, so change
       them together.
 - [ ] README badges and the "what's new" callout reflect `X.Y.Z`.
-- [ ] `<TargetFrameworks>` reflect the `net8.0` + `net10.0` policy (`netstandard2.0` preserved to mirror
-      Enigma.Core); any change was proposed/confirmed and logged in `RELEASENOTES.md` *Compatibility*.
+- [ ] `<TargetFrameworks>` reflect the policy: `net10.0`, the .NET LTS release in support (`netstandard2.0`
+      preserved to mirror Enigma.Core); any change was proposed/confirmed and logged in `RELEASENOTES.md` *Compatibility*.
 - [ ] Clean, warning-free build across all TFMs (`TreatWarningsAsErrors` is on, so a warning is a failure):
       ```bash
       dotnet build Enigma.DataEncryption.slnx -c Release
@@ -59,25 +59,28 @@ git push origin X.Y.Z
 ## 4. Pack
 
 `GeneratePackageOnBuild` is **off** for this library, so no `.nupkg` is produced on an ordinary build — pack
-explicitly in Release to get the artifact you publish:
+with the script for your platform, from any directory:
 
 ```bash
-dotnet pack src/Enigma.DataEncryption/Enigma.DataEncryption.csproj -c Release -o ./artifacts
+packaging/pack.sh        # Linux, macOS
+packaging\pack.bat       # Windows, from a cmd prompt (packaging\pack.ps1 from PowerShell)
 ```
+
+**The script starts with `git clean -dxf`**, so the package is built from tracked files alone: commit or move
+anything git does not track first, because it is deleted. It then runs `dotnet pack` in Release.
 
 This writes `./artifacts/Enigma.DataEncryption.X.Y.Z.nupkg` — and nothing else; a `.snupkg` beside it means the
 symbol opt-in crept back into the csproj. Confirm the version in the filename matches the tag, and
-(optionally) inspect the package contents — it should bundle `README.md` and `LICENSE.md` and declare the
-expected dependency floors:
+(optionally) inspect the package contents — it should bundle `README.md`, `LICENSE.md` and the icon
+(`enigma-data-encryption-128.png`), and declare the expected dependency floors:
 
 | Target framework | Expected dependencies |
 |---|---|
 | `netstandard2.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `System.Buffers` |
-| `net8.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions` |
 | `net10.0` | `Enigma.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions` |
 
 `PolySharp` must **not** appear — it is compile-only (`PrivateAssets="all"`). `System.Buffers` must appear
-on `netstandard2.0` only; on `net8.0`+ it is framework-provided and referencing it would raise NU1510.
+on `netstandard2.0` only; on `net10.0` it is framework-provided and referencing it would raise NU1510.
 
 ## 5. Push to NuGet
 

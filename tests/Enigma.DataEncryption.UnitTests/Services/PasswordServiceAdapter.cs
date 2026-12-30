@@ -68,10 +68,10 @@ internal abstract class PasswordServiceAdapter
         PasswordMethod method,
         IRandomSource? randomSource = null,
         bool poisonKdf = false) => method switch
-    {
-        PasswordMethod.Pbkdf2 => new Pbkdf2Adapter(randomSource ?? new RandomSource(), poisonKdf),
-        _ => new Argon2Adapter(randomSource ?? new RandomSource(), poisonKdf),
-    };
+        {
+            PasswordMethod.Pbkdf2 => new Pbkdf2Adapter(randomSource ?? new RandomSource(), poisonKdf),
+            _ => new Argon2Adapter(randomSource ?? new RandomSource(), poisonKdf),
+        };
 
     /// <summary>Encrypts with a password supplied as bytes.</summary>
     /// <param name="input">The plaintext stream.</param>

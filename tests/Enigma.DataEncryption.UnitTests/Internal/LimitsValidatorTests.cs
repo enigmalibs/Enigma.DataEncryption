@@ -9,24 +9,24 @@ namespace Enigma.DataEncryption.UnitTests.Internal;
 /// </summary>
 public sealed class LimitsValidatorTests
 {
-    private static readonly DataEncryptionLimits Limits = DataEncryptionLimits.Default;
+    private static readonly DataEncryptionLimits _limits = DataEncryptionLimits.Default;
 
     // --- PBKDF2 iterations -----------------------------------------------------------------------
 
     [Fact]
     public void Pbkdf2Iterations_AtTheCap_IsAccepted() =>
-        LimitsValidator.ValidatePbkdf2Iterations(Limits.MaxPbkdf2Iterations, Limits);
+        LimitsValidator.ValidatePbkdf2Iterations(_limits.MaxPbkdf2Iterations, _limits);
 
     [Theory]
     [InlineData(1)]
     [InlineData(600_000)]
     public void Pbkdf2Iterations_WithinTheCap_IsAccepted(int iterations) =>
-        LimitsValidator.ValidatePbkdf2Iterations(iterations, Limits);
+        LimitsValidator.ValidatePbkdf2Iterations(iterations, _limits);
 
     [Fact]
     public void Pbkdf2Iterations_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidatePbkdf2Iterations(Limits.MaxPbkdf2Iterations + 1, Limits));
+            () => LimitsValidator.ValidatePbkdf2Iterations(_limits.MaxPbkdf2Iterations + 1, _limits));
 
     [Theory]
     [InlineData(0)]
@@ -34,22 +34,22 @@ public sealed class LimitsValidatorTests
     [InlineData(int.MinValue)]
     public void Pbkdf2Iterations_ZeroOrNegative_IsRejected(int iterations) =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidatePbkdf2Iterations(iterations, Limits));
+            () => LimitsValidator.ValidatePbkdf2Iterations(iterations, _limits));
 
     [Fact]
     public void Pbkdf2Iterations_IntMaxValue_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidatePbkdf2Iterations(int.MaxValue, Limits));
+            () => LimitsValidator.ValidatePbkdf2Iterations(int.MaxValue, _limits));
 
     // --- Argon2: three fields, each bounded independently ----------------------------------------
 
     [Fact]
     public void Argon2_AtEveryCap_IsAccepted() =>
         LimitsValidator.ValidateArgon2(
-            Limits.MaxArgon2Iterations,
-            Limits.MaxArgon2DegreeOfParallelism,
-            Limits.MaxArgon2MemorySizeKb,
-            Limits);
+            _limits.MaxArgon2Iterations,
+            _limits.MaxArgon2DegreeOfParallelism,
+            _limits.MaxArgon2MemorySizeKb,
+            _limits);
 
     [Fact]
     public void Argon2_WithTheDefaultCosts_IsAccepted() =>
@@ -57,31 +57,31 @@ public sealed class LimitsValidatorTests
             DataEncryptionDefaults.Argon2Iterations,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
             DataEncryptionDefaults.Argon2MemorySizeKb,
-            Limits);
+            _limits);
 
     [Fact]
     public void Argon2Iterations_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(() => LimitsValidator.ValidateArgon2(
-            Limits.MaxArgon2Iterations + 1,
+            _limits.MaxArgon2Iterations + 1,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
             DataEncryptionDefaults.Argon2MemorySizeKb,
-            Limits));
+            _limits));
 
     [Fact]
     public void Argon2DegreeOfParallelism_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(() => LimitsValidator.ValidateArgon2(
             DataEncryptionDefaults.Argon2Iterations,
-            Limits.MaxArgon2DegreeOfParallelism + 1,
+            _limits.MaxArgon2DegreeOfParallelism + 1,
             DataEncryptionDefaults.Argon2MemorySizeKb,
-            Limits));
+            _limits));
 
     [Fact]
     public void Argon2MemorySizeKb_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(() => LimitsValidator.ValidateArgon2(
             DataEncryptionDefaults.Argon2Iterations,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
-            Limits.MaxArgon2MemorySizeKb + 1,
-            Limits));
+            _limits.MaxArgon2MemorySizeKb + 1,
+            _limits));
 
     [Theory]
     [InlineData(0)]
@@ -92,7 +92,7 @@ public sealed class LimitsValidatorTests
             iterations,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
             DataEncryptionDefaults.Argon2MemorySizeKb,
-            Limits));
+            _limits));
 
     [Theory]
     [InlineData(0)]
@@ -103,7 +103,7 @@ public sealed class LimitsValidatorTests
             DataEncryptionDefaults.Argon2Iterations,
             degreeOfParallelism,
             DataEncryptionDefaults.Argon2MemorySizeKb,
-            Limits));
+            _limits));
 
     [Theory]
     [InlineData(0)]
@@ -114,7 +114,7 @@ public sealed class LimitsValidatorTests
             DataEncryptionDefaults.Argon2Iterations,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
             memorySizeKb,
-            Limits));
+            _limits));
 
     /// <summary>
     /// An Argon2 header claiming a terabyte of memory is exactly the denial-of-service the caps exist
@@ -126,25 +126,25 @@ public sealed class LimitsValidatorTests
             DataEncryptionDefaults.Argon2Iterations,
             DataEncryptionDefaults.Argon2DegreeOfParallelism,
             1_073_741_824,
-            Limits));
+            _limits));
 
     // --- RSA wrapped-key length -------------------------------------------------------------------
 
     [Fact]
     public void WrappedKeyLength_AtTheCap_IsAccepted() =>
-        LimitsValidator.ValidateWrappedKeyLength(Limits.MaxWrappedKeyLength, Limits);
+        LimitsValidator.ValidateWrappedKeyLength(_limits.MaxWrappedKeyLength, _limits);
 
     [Theory]
     [InlineData(256)]
     [InlineData(384)]
     [InlineData(512)]
     public void WrappedKeyLength_OfARealRsaModulus_IsAccepted(int length) =>
-        LimitsValidator.ValidateWrappedKeyLength(length, Limits);
+        LimitsValidator.ValidateWrappedKeyLength(length, _limits);
 
     [Fact]
     public void WrappedKeyLength_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidateWrappedKeyLength(Limits.MaxWrappedKeyLength + 1, Limits));
+            () => LimitsValidator.ValidateWrappedKeyLength(_limits.MaxWrappedKeyLength + 1, _limits));
 
     [Theory]
     [InlineData(0)]
@@ -153,25 +153,25 @@ public sealed class LimitsValidatorTests
     [InlineData(int.MaxValue)]
     public void WrappedKeyLength_OutOfRange_IsRejected(int length) =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidateWrappedKeyLength(length, Limits));
+            () => LimitsValidator.ValidateWrappedKeyLength(length, _limits));
 
     // --- ML-KEM encapsulation length --------------------------------------------------------------
 
     [Fact]
     public void EncapsulationLength_AtTheCap_IsAccepted() =>
-        LimitsValidator.ValidateEncapsulationLength(Limits.MaxEncapsulationLength, Limits);
+        LimitsValidator.ValidateEncapsulationLength(_limits.MaxEncapsulationLength, _limits);
 
     [Theory]
     [InlineData(768)]
     [InlineData(1088)]
     [InlineData(1568)]
     public void EncapsulationLength_OfARealParameterSet_IsAccepted(int length) =>
-        LimitsValidator.ValidateEncapsulationLength(length, Limits);
+        LimitsValidator.ValidateEncapsulationLength(length, _limits);
 
     [Fact]
     public void EncapsulationLength_OneOverTheCap_IsRejected() =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidateEncapsulationLength(Limits.MaxEncapsulationLength + 1, Limits));
+            () => LimitsValidator.ValidateEncapsulationLength(_limits.MaxEncapsulationLength + 1, _limits));
 
     [Theory]
     [InlineData(0)]
@@ -180,7 +180,7 @@ public sealed class LimitsValidatorTests
     [InlineData(int.MaxValue)]
     public void EncapsulationLength_OutOfRange_IsRejected(int length) =>
         Assert.Throws<DataEncryptionFormatException>(
-            () => LimitsValidator.ValidateEncapsulationLength(length, Limits));
+            () => LimitsValidator.ValidateEncapsulationLength(length, _limits));
 
     // --- Tightened limits -------------------------------------------------------------------------
 
@@ -237,10 +237,10 @@ public sealed class LimitsValidatorTests
             () => LimitsValidator.ValidateArgon2(
                 DataEncryptionDefaults.Argon2Iterations,
                 DataEncryptionDefaults.Argon2DegreeOfParallelism,
-                Limits.MaxArgon2MemorySizeKb + 1,
-                Limits));
+                _limits.MaxArgon2MemorySizeKb + 1,
+                _limits));
 
         Assert.Contains("Argon2 memory size in KiB", exception.Message);
-        Assert.Contains(Limits.MaxArgon2MemorySizeKb.ToString(), exception.Message);
+        Assert.Contains(_limits.MaxArgon2MemorySizeKb.ToString(), exception.Message);
     }
 }

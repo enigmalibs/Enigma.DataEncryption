@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using Enigma.DataEncryption;
 using Xunit;
 
 namespace Enigma.DataEncryption.UnitTests.Api;
@@ -26,13 +25,12 @@ public sealed class InternalSurfaceIsolationTests
     {
         Assembly assembly = typeof(DataEncryptionDefaults).Assembly;
 
-        string[] exported = assembly
+        string[] exported = [.. assembly
             .GetExportedTypes()
             .Where(type => type.Namespace is { } ns &&
                            (ns == InternalNamespace ||
                             ns.StartsWith(InternalNamespace + ".", StringComparison.Ordinal)))
-            .Select(type => type.FullName!)
-            .ToArray();
+            .Select(type => type.FullName!)];
 
         Assert.True(
             exported.Length == 0,
@@ -49,10 +47,9 @@ public sealed class InternalSurfaceIsolationTests
     {
         Assembly assembly = typeof(DataEncryptionDefaults).Assembly;
 
-        Type[] internalTypes = assembly
+        Type[] internalTypes = [.. assembly
             .GetTypes()
-            .Where(type => type.Namespace == InternalNamespace)
-            .ToArray();
+            .Where(type => type.Namespace == InternalNamespace)];
 
         Assert.NotEmpty(internalTypes);
         Assert.All(internalTypes, type => Assert.False(type.IsPublic));

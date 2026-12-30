@@ -35,18 +35,8 @@ internal sealed class HmacKeyRecordingFactory : IHmacServiceFactory
     internal List<byte[]> Snapshots { get; } = [];
 
     /// <inheritdoc />
-    public IHmacService CreateHmacSha1Service(int bufferSize = 4096) =>
-        Wrap(new HmacServiceFactory().CreateHmacSha1Service(bufferSize));
-
-    /// <inheritdoc />
-    public IHmacService CreateHmacSha256Service(int bufferSize = 4096) =>
-        Wrap(new HmacServiceFactory().CreateHmacSha256Service(bufferSize));
-
-    /// <inheritdoc />
-    public IHmacService CreateHmacSha512Service(int bufferSize = 4096) =>
-        Wrap(new HmacServiceFactory().CreateHmacSha512Service(bufferSize));
-
-    private IHmacService Wrap(IHmacService inner) => new RecordingHmacService(inner, this);
+    public IHmacService Create(HmacAlgorithm algorithm, int bufferSize = 4096) =>
+        new RecordingHmacService(new HmacServiceFactory().Create(algorithm, bufferSize), this);
 
     private sealed class RecordingHmacService(IHmacService inner, HmacKeyRecordingFactory recorder)
         : IHmacService

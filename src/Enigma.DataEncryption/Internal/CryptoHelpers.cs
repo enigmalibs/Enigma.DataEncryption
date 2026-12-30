@@ -1,5 +1,6 @@
+#if NETSTANDARD2_0
 using System;
-#if !NETSTANDARD2_0
+#else
 using System.Security.Cryptography;
 #endif
 
@@ -29,8 +30,15 @@ internal static class CryptoHelpers
     /// </remarks>
     internal static bool FixedTimeEquals(byte[]? left, byte[]? right)
     {
-        if (left is null || right is null) return false;
-        if (left.Length != right.Length) return false;
+        if (left is null || right is null)
+        {
+            return false;
+        }
+
+        if (left.Length != right.Length)
+        {
+            return false;
+        }
 
 #if NETSTANDARD2_0
         // No CryptographicOperations on netstandard2.0. Accumulate the difference over the whole
@@ -59,11 +67,17 @@ internal static class CryptoHelpers
     /// </remarks>
     internal static void Clear(params byte[]?[] buffers)
     {
-        if (buffers is null) return;
+        if (buffers is null)
+        {
+            return;
+        }
 
         foreach (byte[]? buffer in buffers)
         {
-            if (buffer is null || buffer.Length == 0) continue;
+            if (buffer is null || buffer.Length == 0)
+            {
+                continue;
+            }
 
 #if NETSTANDARD2_0
             Array.Clear(buffer, 0, buffer.Length);

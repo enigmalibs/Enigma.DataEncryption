@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Enigma.DataEncryption.UnitTests.Internal;
@@ -250,17 +249,9 @@ public sealed class PasswordFailureTests
         PasswordServiceAdapter adapter = PasswordServiceAdapter.Create(method);
         byte[] container = await PasswordTestData.EncryptToBytesAsync(adapter, PasswordTestData.Plaintext(64));
 
-        for (int offset = 0; offset < adapter.HeaderLength; offset++)
-        {
-            byte[] edited = FormatTestData.WithFlippedBit(container, offset * 8);
-
-            DataEncryptionException exception = await Assert.ThrowsAnyAsync<DataEncryptionException>(
-                () => PasswordTestData.DecryptToBytesAsync(adapter, edited));
-
-            Assert.True(
-                exception is DataEncryptionFormatException or DataDecryptionException,
-                $"Flipping a bit at header offset {offset} raised {exception.GetType().Name}.");
-        }
+        await CorruptionSweep.AssertEveryCandidateIsRejectedAsync(
+            CorruptionSweep.HeaderEdits(container, adapter.HeaderLength),
+            edited => PasswordTestData.DecryptToBytesAsync(adapter, edited));
     }
 
     /// <summary>The structural fields are format errors specifically, not merely "some" error.</summary>
@@ -475,47 +466,23 @@ public sealed class PasswordFailureTests
     }
 
     /// <summary>
-    /// Nothing above ever surfaces an exception type the contract does not name — no
-    /// <see cref="System.NullReferenceException"/>, no indexing failure, no unwrapped Enigma.Core
-    /// exception.
+    /// Every damaged copy of a container is rejected, and never with an exception type the contract does not
+    /// name: no <see cref="System.NullReferenceException"/>, no indexing failure, no unwrapped
+    /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
-    /// The systematic sweep across all four methods lives in PHASE05; this is the password-method slice of
-    /// it, so a regression here is caught in the phase that introduced it.
+    /// The systematic sweep across all methods lives in <see cref="MalformedContainerSweepTests"/>; this is the
+    /// password-method slice of it, kept here so a regression is caught in the suite that owns the methods.
     /// </remarks>
     [Theory]
     [MemberData(nameof(Methods))]
-    public async Task NoCorruptionEverEscapesTheDocumentedExceptionTypes(PasswordMethod method)
+    public async Task EveryCorruptionIsRejectedWithADocumentedException(PasswordMethod method)
     {
         PasswordServiceAdapter adapter = PasswordServiceAdapter.Create(method);
         byte[] container = await PasswordTestData.EncryptToBytesAsync(adapter, PasswordTestData.Plaintext(96));
 
-        List<byte[]> corrupted = [];
-        for (int offset = 0; offset < container.Length; offset++)
-        {
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0x00));
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0xFF));
-        }
-
-        for (int length = 0; length <= container.Length; length++)
-        {
-            corrupted.Add(container[..length]);
-        }
-
-        foreach (byte[] candidate in corrupted)
-        {
-            try
-            {
-                await PasswordTestData.DecryptToBytesAsync(adapter, candidate);
-            }
-            catch (DataEncryptionFormatException)
-            {
-                // Documented.
-            }
-            catch (DataDecryptionException)
-            {
-                // Documented.
-            }
-        }
+        await CorruptionSweep.AssertEveryCorruptionIsRejectedAsync(
+            container,
+            candidate => PasswordTestData.DecryptToBytesAsync(adapter, candidate));
     }
 }

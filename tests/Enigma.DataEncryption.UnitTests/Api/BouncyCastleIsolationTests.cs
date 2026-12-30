@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using Enigma.DataEncryption;
 using Xunit;
 
 namespace Enigma.DataEncryption.UnitTests.Api;
@@ -35,7 +34,9 @@ public class BouncyCastleIsolationTests
             // Base type, implemented interfaces, and the type's own generic arguments.
             foreach (var referenced in ReferencedTypes(type.BaseType)
                          .Concat(type.GetInterfaces().SelectMany(ReferencedTypes)))
+            {
                 Check(offenders, referenced, $"{type.FullName} (base/interface)");
+            }
 
             const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
                                        BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -44,20 +45,33 @@ public class BouncyCastleIsolationTests
             foreach (var method in type.GetMethods(flags).Where(IsExposed))
             {
                 foreach (var t in ReferencedTypes(method.ReturnType))
+                {
                     Check(offenders, t, $"{type.FullName}.{method.Name} (return)");
+                }
+
                 foreach (var t in method.GetParameters().SelectMany(p => ReferencedTypes(p.ParameterType)))
+                {
                     Check(offenders, t, $"{type.FullName}.{method.Name} (parameter)");
+                }
             }
 
             // Constructors — parameter types.
             foreach (var ctor in type.GetConstructors(flags).Where(IsExposed))
+            {
                 foreach (var t in ctor.GetParameters().SelectMany(p => ReferencedTypes(p.ParameterType)))
+                {
                     Check(offenders, t, $"{type.FullName}.ctor (parameter)");
+                }
+            }
 
             // Fields — field types.
             foreach (var field in type.GetFields(flags).Where(IsExposed))
+            {
                 foreach (var t in ReferencedTypes(field.FieldType))
+                {
                     Check(offenders, t, $"{type.FullName}.{field.Name} (field)");
+                }
+            }
         }
 
         Assert.True(offenders.Count == 0,
@@ -85,24 +99,39 @@ public class BouncyCastleIsolationTests
     // Unwrap arrays / by-ref / pointers to their element type, and recurse into generic arguments.
     private static IEnumerable<Type> ReferencedTypes(Type? type)
     {
-        if (type is null) yield break;
+        if (type is null)
+        {
+            yield break;
+        }
+
         if (type.HasElementType)
         {
             foreach (var t in ReferencedTypes(type.GetElementType()))
+            {
                 yield return t;
+            }
+
             yield break;
         }
         yield return type;
         if (type.IsGenericType)
+        {
             foreach (var arg in type.GetGenericArguments())
+            {
                 foreach (var t in ReferencedTypes(arg))
+                {
                     yield return t;
+                }
+            }
+        }
     }
 
     private static void Check(List<string> offenders, Type type, string where)
     {
         if (type.Namespace is { } ns &&
             (ns == ForbiddenNamespaceRoot || ns.StartsWith(ForbiddenNamespaceRoot + ".", StringComparison.Ordinal)))
+        {
             offenders.Add($"{where}: {type.FullName}");
+        }
     }
 }

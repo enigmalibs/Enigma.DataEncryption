@@ -196,13 +196,32 @@ public sealed class RsaGoldenVectorTests
         Assert.Equal(RsaTestData.GoldenPemPassphraseChars(), passphrase);
     }
 
+    /// <summary>
+    /// The same private key in the traditional OpenSSL envelope opens the fixture too. Enigma.Core 1.x wrote
+    /// every encrypted key that way, so those files exist wherever 1.0.0 or 1.1.0 of this library was used.
+    /// </summary>
+    [Fact]
+    public async Task TheCommittedFixtureOpensWithATraditionalEncryptedPem()
+    {
+        string pem = RsaTestData.GoldenTraditionalEncryptedPrivateKeyPem();
+        Assert.Contains("Proc-Type: 4,ENCRYPTED", pem);
+
+        byte[] recovered = await RsaTestData.DecryptToBytesAsync(
+            pem, RsaTestData.Fixture("rsa-aes.bin"), RsaTestData.GoldenPemPassphraseChars());
+
+        Assert.Equal(RsaTestData.GoldenPlaintext(), recovered);
+
+        DataDecryptionException exception = await Assert.ThrowsAsync<DataDecryptionException>(
+            () => RsaTestData.DecryptToBytesAsync(
+                pem, RsaTestData.Fixture("rsa-aes.bin"), "not-the-passphrase".ToCharArray()));
+        Assert.NotNull(exception.InnerException);
+    }
+
     /// <summary>A fixture opened with an unrelated key fails, as it would in the field.</summary>
     [Fact]
     public async Task TheCommittedFixtureRejectsAnUnrelatedKey()
     {
-        (_, string unrelatedPrivateKeyPem) =
-            new Core.Asymmetric.PublicKey.PublicKeyServiceFactory().CreatePublicKeyService()
-                .GenerateRsaKeyPair(2048);
+        (_, string unrelatedPrivateKeyPem) = RsaKeyPems.Generate();
 
         await Assert.ThrowsAsync<DataDecryptionException>(
             () => RsaTestData.DecryptToBytesAsync(unrelatedPrivateKeyPem, RsaTestData.Fixture("rsa-aes.bin")));

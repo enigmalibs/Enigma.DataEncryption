@@ -135,31 +135,31 @@ internal static class FormatTestData
         Stream output,
         HeaderShape shape,
         Cipher cipher = Cipher.Aes256Gcm) => shape switch
-    {
-        HeaderShape.Pbkdf2 => HeaderWriter.WritePbkdf2HeaderAsync(
-            output, cipher, Nonce(), Salt(), DataEncryptionDefaults.Pbkdf2Iterations,
-            DataKey(), HmacSha256(), CancellationToken.None),
+        {
+            HeaderShape.Pbkdf2 => HeaderWriter.WritePbkdf2HeaderAsync(
+                output, cipher, Nonce(), Salt(), DataEncryptionDefaults.Pbkdf2Iterations,
+                DataKey(), HmacSha256(), CancellationToken.None),
 
-        HeaderShape.Argon2 => HeaderWriter.WriteArgon2HeaderAsync(
-            output, cipher, Nonce(), Salt(), DataEncryptionDefaults.Argon2Iterations,
-            DataEncryptionDefaults.Argon2DegreeOfParallelism, DataEncryptionDefaults.Argon2MemorySizeKb,
-            DataKey(), HmacSha256(), CancellationToken.None),
+            HeaderShape.Argon2 => HeaderWriter.WriteArgon2HeaderAsync(
+                output, cipher, Nonce(), Salt(), DataEncryptionDefaults.Argon2Iterations,
+                DataEncryptionDefaults.Argon2DegreeOfParallelism, DataEncryptionDefaults.Argon2MemorySizeKb,
+                DataKey(), HmacSha256(), CancellationToken.None),
 
-        HeaderShape.Rsa => HeaderWriter.WriteRsaHeaderAsync(
-            output, cipher, RsaFixtureOaepHash, Nonce(), WrappedKey(), DataKey(), HmacSha256(),
-            CancellationToken.None),
+            HeaderShape.Rsa => HeaderWriter.WriteRsaHeaderAsync(
+                output, cipher, RsaFixtureOaepHash, Nonce(), WrappedKey(), DataKey(), HmacSha256(),
+                CancellationToken.None),
 
-        // The hybrid's DataKey() stands in for the combiner's output, which PHASE01-style header tests do
-        // not need to be real: HeaderWriter takes the combined key as an opaque 32 bytes, and whether it
-        // really is HybridKeyCombiner's output is what HybridGoldenVectorTests pins.
-        HeaderShape.Hybrid => HeaderWriter.WriteHybridHeaderAsync(
-            output, cipher, MLKemFixtureParameterSet, Nonce(), WrappedKey(), Encapsulation(),
-            DataKey(), HmacSha256(), CancellationToken.None),
+            // The hybrid's DataKey() stands in for the combiner's output, which PHASE01-style header tests do
+            // not need to be real: HeaderWriter takes the combined key as an opaque 32 bytes, and whether it
+            // really is HybridKeyCombiner's output is what HybridGoldenVectorTests pins.
+            HeaderShape.Hybrid => HeaderWriter.WriteHybridHeaderAsync(
+                output, cipher, MLKemFixtureParameterSet, Nonce(), WrappedKey(), Encapsulation(),
+                DataKey(), HmacSha256(), CancellationToken.None),
 
-        _ => HeaderWriter.WriteMLKemHeaderAsync(
-            output, cipher, MLKemFixtureParameterSet, Nonce(), Encapsulation(),
-            DataKey(), HmacSha256(), CancellationToken.None),
-    };
+            _ => HeaderWriter.WriteMLKemHeaderAsync(
+                output, cipher, MLKemFixtureParameterSet, Nonce(), Encapsulation(),
+                DataKey(), HmacSha256(), CancellationToken.None),
+        };
 
     /// <summary>Parses a header from a byte array.</summary>
     /// <param name="header">The container bytes, starting at the magic.</param>
@@ -219,11 +219,17 @@ internal static class FormatTestData
 
     private static bool AreEqual(byte[] left, byte[] right)
     {
-        if (left.Length != right.Length) return false;
+        if (left.Length != right.Length)
+        {
+            return false;
+        }
 
         for (int i = 0; i < left.Length; i++)
         {
-            if (left[i] != right[i]) return false;
+            if (left[i] != right[i])
+            {
+                return false;
+            }
         }
 
         return true;

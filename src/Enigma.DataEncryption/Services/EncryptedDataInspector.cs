@@ -23,14 +23,17 @@ public sealed class EncryptedDataInspector : IEncryptedDataInspector
         DataEncryptionLimits? limits = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
 
         return ReadHeaderCoreAsync(input, limits ?? DataEncryptionLimits.Default, cancellationToken);
     }
 
     /// <summary>
     /// Parses the header through <see cref="HeaderReader"/> with <b>no expected method</b> — the
-    /// inspector reads all four — and restores the stream position when it can.
+    /// inspector reads them all — and restores the stream position when it can.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -68,7 +71,10 @@ public sealed class EncryptedDataInspector : IEncryptedDataInspector
         }
         finally
         {
-            if (restorePosition) input.Position = originalPosition;
+            if (restorePosition)
+            {
+                input.Position = originalPosition;
+            }
         }
     }
 }

@@ -2,7 +2,6 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.DataEncryption.Internal;
 using Enigma.DataEncryption.UnitTests.Internal;
 
 namespace Enigma.DataEncryption.UnitTests.Services;

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <!-- Mirrors Enigma.Core's TFMs so no consumer of Enigma.Core is excluded from this library. -->
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <!-- Ships the XML doc file consumers get IntelliSense from; also makes a missing doc comment
          on a public member a build error under TreatWarningsAsErrors. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -13,24 +13,26 @@
        EmbedUntrackedSources) — a release ships exactly one file, the .nupkg, as Enigma.Core does. -->
   <PropertyGroup>
     <PackageId>Enigma.DataEncryption</PackageId>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Title>Enigma.DataEncryption — Stream Encryption for .NET</Title>
     <Description>Stream-based authenticated encryption for .NET, built on Enigma.Core. Encrypts data and streams into a self-describing binary container whose header is authenticated as AEAD associated data and carries a key-confirmation tag for fast, uniform wrong-credential detection. Key establishment by PBKDF2 or Argon2id password derivation, RSAES-OAEP key transport under a selectable padding hash (SHA-256/384/512), post-quantum ML-KEM (512/768/1024) key encapsulation, or a true RSA + ML-KEM hybrid that combines a secret transported under each primitive so the container survives a break of either one; payloads encrypted with AES-256, Twofish-256, Serpent-256 or Camellia-256 in GCM. Every operation is async with optional progress reporting and cancellation, headers can be inspected without decrypting, and one registration call wires the services into Microsoft.Extensions.DependencyInjection.</Description>
     <PackageTags>enigma encryption decryption cryptography stream aes gcm twofish serpent camellia rsa oaep ml-kem post-quantum hybrid pqc pbkdf2 argon2 dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>enigma-data-encryption-128.png</PackageIcon>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
     <RepositoryUrl>https://github.com/enigmalibs/Enigma.DataEncryption</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/enigmalibs/Enigma.DataEncryption</PackageProjectUrl>
     <!-- Mirrors the top of RELEASENOTES.md (FEATURE-07DA PHASE03). Keep the two in step, and keep
          the closing sentence — it is what points a nuget.org reader at the full notes. -->
-    <PackageReleaseNotes>A dependency release. Built on Enigma.Core 1.1.0, which raises the BouncyCastle.Cryptography floor to 2.7.0 — consumers pinned to 2.6.x must upgrade. No public API was added, removed or changed, and the target frameworks are unchanged (netstandard2.0, net8.0, net10.0). The container format is untouched: format version 0x10, every header shape identical, so every container written by 1.0.0 decrypts unchanged — verified against the 24 containers committed as 1.0.0-era test fixtures. One behaviour changed with the upgrade: a PEM whose Base64 is invalid now raises ArgumentException naming the offending parameter, where 1.0.0 raised a bare FormatException, which is preserved as a nested inner exception. The documented contract is unchanged — docs/format.md §9 always permitted either type — so this is not a breaking change, but code catching FormatException alone should be widened. Microsoft.Extensions.DependencyInjection.Abstractions is deliberately held at 9.0.18. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
+    <PackageReleaseNotes>Fixes a data loss in the file methods: when the output could not be opened, or was the input itself, the clean-up deleted that existing file. We recommend this update to everyone who uses them. Errors are more precise: a failing input stream is no longer reported as a malformed container, a too small RSA key in the hybrid method and wrong arguments of the char[] password overloads are argument errors at the call, and DataEncryptionLimits refuses bounds of zero or less. Built on Enigma.Core 3.0.1 (from 1.1.0), which has breaking changes for applications that also call it directly. Target frameworks are now netstandard2.0 and net10.0: the net8.0 build is gone, and .NET 8 and .NET 9 applications get the netstandard2.0 build. The public API and the container format are unchanged, so every container written by 1.0.0 and 1.1.0 decrypts as before. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
   </PropertyGroup>
-  <!-- PackageReadmeFile / PackageLicenseFile name the files; this is what actually puts them in
-       the package. Both live at the repository root, two levels above this project. -->
+  <!-- PackageReadmeFile / PackageLicenseFile / PackageIcon name the files; this is what actually puts
+       them in the package. Paths are relative to this project, two levels below the repository root. -->
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\packaging\icon\enigma-data-encryption-128.png" Pack="true" PackagePath="\" />
   </ItemGroup>
   <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors are deliberately absent:
        they come from Directory.Build.props and must never be repeated per-project. No Version
@@ -39,8 +41,8 @@
     <PackageReference Include="Enigma.Core" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
-  <!-- System.Buffers (Span/Memory/ArrayPool support) is framework-provided on net8.0+; it is only
-       needed as an explicit package on netstandard2.0. Referencing it on net8.0/net10.0 would raise
+  <!-- System.Buffers (Span/Memory/ArrayPool support) is framework-provided on net10.0; it is only
+       needed as an explicit package on netstandard2.0. Referencing it on net10.0 would raise
        NU1510 and fail the zero-warnings build. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="System.Buffers" />

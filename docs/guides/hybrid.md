@@ -136,7 +136,9 @@ using Enigma.Core.Asymmetric.Pqc;
 using Enigma.Core.Asymmetric.PublicKey;
 
 IPublicKeyService rsa = new PublicKeyServiceFactory().CreatePublicKeyService();
-(string rsaPublicKeyPem, string rsaPrivateKeyPem) = rsa.GenerateRsaKeyPair(3072);
+RsaKey rsaKey = rsa.GenerateRsaKey(3072);
+string rsaPublicKeyPem = rsaKey.ExportPublicKeyPem();
+string rsaPrivateKeyPem = rsaKey.ExportPrivateKeyPem();
 
 IMLKemService kem = new MLKemServiceFactory()
     .CreateMLKemService(MLKemParameterSet.MLKem1024);
@@ -160,7 +162,9 @@ using Enigma.Core.Asymmetric.PublicKey;
 using Enigma.DataEncryption;
 
 IPublicKeyService rsaService = new PublicKeyServiceFactory().CreatePublicKeyService();
-(string rsaPublicKeyPem, string rsaPrivateKeyPem) = rsaService.GenerateRsaKeyPair(3072);
+RsaKey rsaKey = rsaService.GenerateRsaKey(3072);
+string rsaPublicKeyPem = rsaKey.ExportPublicKeyPem();
+string rsaPrivateKeyPem = rsaKey.ExportPrivateKeyPem();
 
 IMLKemService kem = new MLKemServiceFactory()
     .CreateMLKemService(MLKemParameterSet.MLKem1024);
@@ -265,17 +269,10 @@ catch (DataDecryptionException ex)
 }
 ```
 
-**When both keys are wrong, the RSA failure is the one reported** — that half runs first. And on the
-encrypt side the two halves differ again: an unusable RSA public-key PEM propagates from Enigma.Core as
-`ArgumentException` — invalid Base64 included, since Enigma.Core 1.1.0 no longer lets a bare
-`FormatException` escape for that case, though the format specification still permits one — while an
-unusable ML-KEM public key becomes an `ArgumentException` on `mlKemPublicKey`.
-
-> **One wrinkle about parameter names.** Because an unparseable PEM propagates unwrapped, the
-> `ParamName` in that case is Enigma.Core's `publicKeyPem` / `privateKeyPem` rather than this method's
-> `rsaPublicKeyPem` / `rsaPrivateKeyPem`. A `null` or empty PEM is rejected by this library and does carry
-> the parameter's own name. Correcting the former would mean catching and re-throwing, which is exactly the
-> wrapping the error mapping rules out for a credential-supply error.
+**When both keys are wrong, the RSA failure is the one reported** — that half runs first. On the encrypt
+side, a public key that cannot be read is an `ArgumentException` naming the parameter at fault,
+`rsaPublicKeyPem` or `mlKemPublicKey`; an RSA private-key PEM that cannot be parsed is likewise an
+`ArgumentException` on `rsaPrivateKeyPem`.
 
 ### Bound both length fields
 
@@ -345,6 +342,10 @@ Cancellation surfaces as `OperationCanceledException`.
 
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **Use this method when the data outlives the primitives.** If a container might still need to be
   confidential after a quantum computer exists, or after a lattice break is published, one primitive is a
   bet and two are not. If neither concern applies, [RSA](rsa.md) or [ML-KEM](ml-kem.md) alone is smaller and
@@ -357,6 +358,8 @@ Cancellation surfaces as `OperationCanceledException`.
 - **The header costs about 1.8 KiB.** For RSA-2048 with ML-KEM-1024 it is 1,866 bytes, once per container.
   Choose a smaller ML-KEM parameter set if that matters more than the margin; the RSA modulus is the other
   lever.
+- **An encrypted RSA private-key PEM makes each decryption slower**, on the calling thread. See the same note
+  in [RSA](rsa.md#notes).
 - **Both public-key operations happen before anything is written**, so a key the library cannot use leaves
   the output stream untouched.
 - **The container stream need not be seekable on decrypt.** The header is read forward exactly once and the

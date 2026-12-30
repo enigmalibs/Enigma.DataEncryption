@@ -14,7 +14,9 @@ authentication failure rather than a slower or weaker decryption.
 
 Everything is stream-based and asynchronous, so encrypting a multi-gigabyte file uses the same constant
 memory as encrypting a short string. The one exception is Argon2's memory cost, which is deliberately
-large: that is the algorithm working, not the streaming leaking.
+large: that is the algorithm working, not the streaming leaking. The key derivation is not asynchronous: it
+runs on the calling thread, as described in
+[Keep a user interface responsive](#keep-a-user-interface-responsive).
 
 ## Supported key-derivation functions
 
@@ -271,6 +273,39 @@ Catching the two exception types separately is what tells a wrong password apart
 service will not process. Both derive from `DataEncryptionException`, so catch that instead when the
 distinction does not matter.
 
+### Encrypt with costs above the default limits
+
+The limits apply to reading only. `EncryptAsync` accepts any cost greater than zero, so it can write a
+container that a reader with the default limits refuses as malformed. The data is not lost: that reader needs
+wider limits.
+
+| Cost | Highest value read by default |
+|---|---|
+| PBKDF2 iterations | 10,000,000 |
+| Argon2 iterations | 64 |
+| Argon2 memory | 1,048,576 KiB (1 GiB) |
+| Argon2 degree of parallelism | 64 |
+
+If you go higher, agree on the limits with every reader first:
+
+```csharp
+using System.IO;
+using System.Threading.Tasks;
+using Enigma.DataEncryption;
+
+IArgon2DataEncryptionService service = new Argon2DataEncryptionService();
+char[] password = "correct horse battery staple".ToCharArray();
+
+using MemoryStream plaintext = new([1, 2, 3]);
+using MemoryStream container = new();
+await service.EncryptAsync(plaintext, container, Cipher.Aes256Gcm, password, iterations: 100);
+
+container.Position = 0;
+using MemoryStream recovered = new();
+DataEncryptionLimits limits = new() { MaxArgon2Iterations = 100 };   // the default, 64, would refuse it
+await service.DecryptAsync(container, recovered, password, limits);
+```
+
 ### Progress and cancellation
 
 Every operation takes an optional `IProgress<int>` and a `CancellationToken`. Progress reports
@@ -310,8 +345,36 @@ Cancellation surfaces as `OperationCanceledException`. The output stream is left
 written when the token fired — for file-to-file work, prefer the extension methods in
 [File operations](file-operations.md), which delete the partial output for you.
 
+### Keep a user interface responsive
+
+Deriving a key is computation, and slow on purpose. At the default costs it takes some hundreds of
+milliseconds, during which `EncryptAsync` or `DecryptAsync` has not returned yet and does not see a
+cancellation. A server or a console tool can ignore this. In a desktop application, start the call on the
+thread pool, or the window freezes:
+
+```csharp
+using System.IO;
+using System.Threading.Tasks;
+using Enigma.DataEncryption;
+
+IArgon2DataEncryptionService service = new Argon2DataEncryptionService();
+
+using MemoryStream input = new([1, 2, 3]);
+using MemoryStream output = new();
+char[] password = "correct horse battery staple".ToCharArray();
+
+// Everything runs on the thread pool; the await resumes on the user-interface thread.
+await Task.Run(() => service.EncryptAsync(input, output, Cipher.Aes256Gcm, password));
+```
+
+A `Progress<int>` created on the user-interface thread still reports there.
+
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **Prefer Argon2id.** PBKDF2 is here for interoperability and for environments where 64 MiB of
   derivation memory is not available. At equal wall-clock cost, Argon2id is the harder target.
 - **Argon2 memory is recorded in kibibytes**, not as a power-of-two exponent. Readers of

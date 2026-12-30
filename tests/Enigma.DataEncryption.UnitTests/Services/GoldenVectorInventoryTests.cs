@@ -19,7 +19,7 @@ namespace Enigma.DataEncryption.UnitTests.Services;
 /// <para>
 /// <b>Why this class exists.</b> Twenty-odd committed binary files accumulated across PHASE02–PHASE04 and
 /// FEATURE-5A30, each intelligible only from the suite that happens to load it. A year from now, "what is
-/// <c>mlkem-512-secret.bin</c> and may I delete it?" needs an answer that does not depend on reading four
+/// <c>mlkem-512-secret.bin</c> and may I delete it?" needs an answer that does not depend on reading five
 /// test classes. The table below <i>is</i> that answer, and it is executable: every row decrypts its
 /// container with its credential and compares against its expected plaintext, so a description that drifts
 /// from the file it describes fails here rather than misleading someone later.
@@ -76,6 +76,10 @@ public sealed class GoldenVectorInventoryTests
             "The same private key in a PKCS#8 encrypted PEM, protected by "
             + "'enigma-test-pem-passphrase'. Exercises the keyPassword path, and — with a wrong passphrase — "
             + "the §9 rule that an undecryptable PEM is a DataDecryptionException."),
+        new("rsa-2048-private-encrypted-traditional.pem", FixtureRole.Credential,
+            "The same private key and passphrase in the traditional OpenSSL envelope, written by "
+            + "'openssl rsa -traditional -aes256'. Enigma.Core 1.x exported encrypted keys in this form and "
+            + "newer versions only read it."),
         new("rsa-aes.bin", FixtureRole.Container,
             "RSA · AES-256-GCM · data key 00–1F · nonce 00–0B · wrapped under rsa-2048-public.pem with "
             + "RSAES-OAEP-SHA256, the default hash, recorded as 0x02 at offset 5. The 256 wrapped-key bytes "
@@ -301,7 +305,7 @@ public sealed class GoldenVectorInventoryTests
     }
 
     /// <summary>
-    /// Between them, the container fixtures cover all four methods. A method whose read path has no
+    /// Between them, the container fixtures cover every method. A method whose read path has no
     /// committed fixture at all is the gap this asserts against.
     /// </summary>
     [Fact]
