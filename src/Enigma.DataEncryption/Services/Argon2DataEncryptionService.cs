@@ -81,9 +81,7 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        RequirePositive(iterations, nameof(iterations), "The Argon2 iteration count");
-        RequirePositive(memorySizeKb, nameof(memorySizeKb), "The Argon2 memory size in KiB");
-        RequirePositive(degreeOfParallelism, nameof(degreeOfParallelism), "The Argon2 degree of parallelism");
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return EncryptCoreAsync(
             input, output, cipher, password, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken);
@@ -326,12 +324,4 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
             keySizeBytes: DataEncryptionDefaults.DataKeySizeBytes,
             variant: Argon2Variant.Argon2id,
             version: Argon2Version.Version13);
-
-    private static void RequirePositive(int value, string paramName, string description)
-    {
-        if (value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(paramName, value, $"{description} must be greater than zero.");
-        }
-    }
 }

@@ -79,11 +79,7 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        if (iterations <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(iterations), iterations, "The PBKDF2 iteration count must be greater than zero.");
-        }
+        CostParameters.ValidatePbkdf2(iterations);
 
         return EncryptCoreAsync(input, output, cipher, password, iterations, progress, cancellationToken);
     }

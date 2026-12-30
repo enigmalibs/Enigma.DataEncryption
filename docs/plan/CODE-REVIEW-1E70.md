@@ -1,6 +1,6 @@
 # CODE-REVIEW-1E70 — [Low] Duplicated argument guards
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-1e70-shared-argument-guards`
 **Run:** feature/2026-12-30-net10-core3-review-release

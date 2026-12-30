@@ -104,7 +104,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         RsaPemCredential.Validate(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
-        ValidateKemKey(mlKemPublicKey, nameof(mlKemPublicKey));
+        MLKemKeyCredential.Validate(mlKemPublicKey, nameof(mlKemPublicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
         return EncryptCoreAsync(
@@ -125,7 +125,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
         RsaPemCredential.Validate(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
-        ValidateKemKey(mlKemPrivateKey, nameof(mlKemPrivateKey));
+        MLKemKeyCredential.Validate(mlKemPrivateKey, nameof(mlKemPrivateKey));
 
         return DecryptCoreAsync(
             input, output, rsaPrivateKeyPem, mlKemPrivateKey, rsaKeyPassword, limits, progress,
@@ -317,16 +317,6 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         finally
         {
             CryptoHelpers.Clear(rsaSecret, kemSecret, dataKey);
-        }
-    }
-
-    private static void ValidateKemKey(byte[] key, string paramName)
-    {
-        if (key is null) throw new ArgumentNullException(paramName);
-
-        if (key.Length == 0)
-        {
-            throw new ArgumentException("The ML-KEM key must not be empty.", paramName);
         }
     }
 }

@@ -79,7 +79,7 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidateKey(publicKey, nameof(publicKey));
+        MLKemKeyCredential.Validate(publicKey, nameof(publicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
         return EncryptCoreAsync(input, output, cipher, publicKey, parameterSet, progress, cancellationToken);
@@ -96,7 +96,7 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
     {
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
-        ValidateKey(privateKey, nameof(privateKey));
+        MLKemKeyCredential.Validate(privateKey, nameof(privateKey));
 
         return DecryptCoreAsync(input, output, privateKey, limits, progress, cancellationToken);
     }
@@ -233,16 +233,6 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         finally
         {
             CryptoHelpers.Clear(dataKey);
-        }
-    }
-
-    private static void ValidateKey(byte[] key, string paramName)
-    {
-        if (key is null) throw new ArgumentNullException(paramName);
-
-        if (key.Length == 0)
-        {
-            throw new ArgumentException("The ML-KEM key must not be empty.", paramName);
         }
     }
 }

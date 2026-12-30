@@ -91,7 +91,7 @@ public static class DataEncryptionFileExtensions
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        RequirePositive(iterations, nameof(iterations), "The PBKDF2 iteration count");
+        CostParameters.ValidatePbkdf2(iterations);
 
         return RunAsync(
             inputPath,
@@ -128,7 +128,7 @@ public static class DataEncryptionFileExtensions
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        RequirePositive(iterations, nameof(iterations), "The PBKDF2 iteration count");
+        CostParameters.ValidatePbkdf2(iterations);
 
         return RunAsync(
             inputPath,
@@ -241,7 +241,7 @@ public static class DataEncryptionFileExtensions
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        ValidateArgon2Costs(iterations, memorySizeKb, degreeOfParallelism);
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return RunAsync(
             inputPath,
@@ -283,7 +283,7 @@ public static class DataEncryptionFileExtensions
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        ValidateArgon2Costs(iterations, memorySizeKb, degreeOfParallelism);
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return RunAsync(
             inputPath,
@@ -392,7 +392,7 @@ public static class DataEncryptionFileExtensions
     {
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidatePem(publicKeyPem, nameof(publicKeyPem));
+        RsaPemCredential.Validate(publicKeyPem, nameof(publicKeyPem));
         RsaOaepHashWire.ValidateArgument(oaepHash, nameof(oaepHash));
 
         return RunAsync(
@@ -429,7 +429,7 @@ public static class DataEncryptionFileExtensions
         CancellationToken cancellationToken = default)
     {
         ValidateTarget(service, inputPath, outputPath);
-        ValidatePem(privateKeyPem, nameof(privateKeyPem));
+        RsaPemCredential.Validate(privateKeyPem, nameof(privateKeyPem));
 
         return RunAsync(
             inputPath,
@@ -468,7 +468,7 @@ public static class DataEncryptionFileExtensions
     {
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidateKemKey(publicKey, nameof(publicKey));
+        MLKemKeyCredential.Validate(publicKey, nameof(publicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
         return RunAsync(
@@ -504,7 +504,7 @@ public static class DataEncryptionFileExtensions
         CancellationToken cancellationToken = default)
     {
         ValidateTarget(service, inputPath, outputPath);
-        ValidateKemKey(privateKey, nameof(privateKey));
+        MLKemKeyCredential.Validate(privateKey, nameof(privateKey));
 
         return RunAsync(
             inputPath,
@@ -546,8 +546,8 @@ public static class DataEncryptionFileExtensions
     {
         ValidateTarget(service, inputPath, outputPath);
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidatePem(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
-        ValidateKemKey(mlKemPublicKey, nameof(mlKemPublicKey));
+        RsaPemCredential.Validate(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
+        MLKemKeyCredential.Validate(mlKemPublicKey, nameof(mlKemPublicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
         return RunAsync(
@@ -588,8 +588,8 @@ public static class DataEncryptionFileExtensions
         CancellationToken cancellationToken = default)
     {
         ValidateTarget(service, inputPath, outputPath);
-        ValidatePem(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
-        ValidateKemKey(mlKemPrivateKey, nameof(mlKemPrivateKey));
+        RsaPemCredential.Validate(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
+        MLKemKeyCredential.Validate(mlKemPrivateKey, nameof(mlKemPrivateKey));
 
         return RunAsync(
             inputPath,
@@ -714,59 +714,4 @@ public static class DataEncryptionFileExtensions
             RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 ? StringComparison.OrdinalIgnoreCase
                 : StringComparison.Ordinal);
-
-    /// <summary>Validates a PEM-encoded key, matching <see cref="RsaDataEncryptionService"/>'s own check.</summary>
-    /// <param name="pem">The caller's PEM string.</param>
-    /// <param name="paramName">The name of the caller's parameter, for the exception.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="pem"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="pem"/> is empty.</exception>
-    private static void ValidatePem(string pem, string paramName)
-    {
-        if (pem is null) throw new ArgumentNullException(paramName);
-
-        if (pem.Length == 0)
-        {
-            throw new ArgumentException("The PEM-encoded key must not be empty.", paramName);
-        }
-    }
-
-    /// <summary>Validates a raw ML-KEM key, matching <see cref="MLKemDataEncryptionService"/>'s own check.</summary>
-    /// <param name="key">The caller's key bytes.</param>
-    /// <param name="paramName">The name of the caller's parameter, for the exception.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="key"/> is empty.</exception>
-    private static void ValidateKemKey(byte[] key, string paramName)
-    {
-        if (key is null) throw new ArgumentNullException(paramName);
-
-        if (key.Length == 0)
-        {
-            throw new ArgumentException("The ML-KEM key must not be empty.", paramName);
-        }
-    }
-
-    /// <summary>Bounds the three Argon2 cost parameters, matching <see cref="Argon2DataEncryptionService"/>.</summary>
-    /// <param name="iterations">Passes over memory.</param>
-    /// <param name="memorySizeKb">Memory cost in kibibytes.</param>
-    /// <param name="degreeOfParallelism">Parallel lanes.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Any of the three is not greater than zero.</exception>
-    private static void ValidateArgon2Costs(int iterations, int memorySizeKb, int degreeOfParallelism)
-    {
-        RequirePositive(iterations, nameof(iterations), "The Argon2 iteration count");
-        RequirePositive(memorySizeKb, nameof(memorySizeKb), "The Argon2 memory size in KiB");
-        RequirePositive(degreeOfParallelism, nameof(degreeOfParallelism), "The Argon2 degree of parallelism");
-    }
-
-    /// <summary>Rejects a cost parameter that is not greater than zero.</summary>
-    /// <param name="value">The value supplied.</param>
-    /// <param name="paramName">The name of the caller's parameter, for the exception.</param>
-    /// <param name="description">How to name the parameter in the message.</param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is not greater than zero.</exception>
-    private static void RequirePositive(int value, string paramName, string description)
-    {
-        if (value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(paramName, value, $"{description} must be greater than zero.");
-        }
-    }
 }

@@ -205,6 +205,8 @@ src/Enigma.DataEncryption/           The library
     LimitsValidator.cs               Bounds every cost/length field before any allocation or KDF work
     PayloadCipher.cs                 The shared GCM payload stage (header as AAD) + the AEAD-failure translation
     PasswordCredential.cs            Password validation + the char[] → UTF-8 encoding both KDF methods share
+    CostParameters.cs                Validation of the KDF costs a caller passes, for the services and the file wrappers
+    MLKemKeyCredential.cs            Validation of a raw ML-KEM key, for methods 0x04 and 0x05 and the file wrappers
     RsaPemCredential.cs              PEM validation + import into Enigma.Core's RsaKey, for methods 0x03 and 0x05
     RsaKeyTransport.cs               RSAES-OAEP wrap/unwrap + its error mapping, for methods 0x03 and 0x05
     MLKemKeyTransport.cs             ML-KEM encapsulate/decapsulate + its error mapping, for methods 0x04 and 0x05

@@ -45,7 +45,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | CODE-REVIEW-9038 | [Medium] Sweeps accept silent success              | DONE      | docs/plan/CODE-REVIEW-9038.md |
 | CODE-REVIEW-A55E | [Medium] Test stack on xUnit 4                     | DONE      | docs/plan/CODE-REVIEW-A55E.md |
 | CODE-REVIEW-3389 | [Medium] Unverified plaintext warning              | DONE      | docs/plan/CODE-REVIEW-3389.md |
-| CODE-REVIEW-1E70 | [Low] Duplicated argument guards                   | TODO      | docs/plan/CODE-REVIEW-1E70.md |
+| CODE-REVIEW-1E70 | [Low] Duplicated argument guards                   | DONE      | docs/plan/CODE-REVIEW-1E70.md |
 | CODE-REVIEW-D87F | [Low] Late errors in char[] overloads              | TODO      | docs/plan/CODE-REVIEW-D87F.md |
 | CODE-REVIEW-52F2 | [Low] Limits accept zero or negative               | TODO      | docs/plan/CODE-REVIEW-52F2.md |
 | CODE-REVIEW-6330 | [Low] Oversized, slow failure suites               | DONE      | docs/plan/CODE-REVIEW-6330.md |
