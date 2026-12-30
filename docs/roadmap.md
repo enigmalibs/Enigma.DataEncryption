@@ -47,7 +47,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | CODE-REVIEW-3389 | [Medium] Unverified plaintext warning              | DONE      | docs/plan/CODE-REVIEW-3389.md |
 | CODE-REVIEW-1E70 | [Low] Duplicated argument guards                   | DONE      | docs/plan/CODE-REVIEW-1E70.md |
 | CODE-REVIEW-D87F | [Low] Late errors in char[] overloads              | DONE      | docs/plan/CODE-REVIEW-D87F.md |
-| CODE-REVIEW-52F2 | [Low] Limits accept zero or negative               | TODO      | docs/plan/CODE-REVIEW-52F2.md |
+| CODE-REVIEW-52F2 | [Low] Limits accept zero or negative               | DONE      | docs/plan/CODE-REVIEW-52F2.md |
 | CODE-REVIEW-6330 | [Low] Oversized, slow failure suites               | DONE      | docs/plan/CODE-REVIEW-6330.md |
 | CODE-REVIEW-7A5B | [Low] Costs above the read limits                  | TODO      | docs/plan/CODE-REVIEW-7A5B.md |
 | CODE-REVIEW-846C | [Low] Stale four-method comments                   | TODO      | docs/plan/CODE-REVIEW-846C.md |

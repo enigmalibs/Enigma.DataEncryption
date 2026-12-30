@@ -1,6 +1,6 @@
 # CODE-REVIEW-52F2 — [Low] Limits accept zero or negative
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-52f2-limits-validation`
 **Run:** feature/2026-12-30-net10-core3-review-release

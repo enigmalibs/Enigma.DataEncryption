@@ -546,7 +546,8 @@ Every variable cost and length field is bounded. The caps are configurable throu
 | RSA wrapped-key length | 4,096 bytes |
 | ML-KEM encapsulation length | 4,096 bytes (the true maximum is 1,568) |
 
-A field that is `<= 0`, or that exceeds its cap, is a **format error**.
+A field that is `<= 0`, or that exceeds its cap, is a **format error**. A cap itself must be greater than zero:
+`DataEncryptionLimits` refuses any other value when it is set.
 
 **The hybrid method (§3.5) introduces no cap of its own.** Its two variable-length fields are an RSA
 wrapped secret and an ML-KEM encapsulation — the same two quantities methods `0x03` and `0x04` already
