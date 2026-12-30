@@ -42,7 +42,7 @@ public sealed class MalformedContainerSweepTests
     /// <summary>The payload length of the swept containers — enough that a truncation has something to cut.</summary>
     private const int PayloadLength = 256;
 
-    private static readonly ConcurrentDictionary<ContainerMethodKind, Task<byte[]>> Containers = new();
+    private static readonly ConcurrentDictionary<ContainerMethodKind, Task<byte[]>> _containers = new();
 
     /// <summary>The five methods.</summary>
     /// <returns>The theory data.</returns>
@@ -97,7 +97,10 @@ public sealed class MalformedContainerSweepTests
             byte own = ContainerMethodHarness.MethodByteOf(kind);
             for (int value = 0x00; value <= 0xFF; value++)
             {
-                if ((byte)value != own) data.Add(kind, (byte)value);
+                if ((byte)value != own)
+                {
+                    data.Add(kind, (byte)value);
+                }
             }
         }
 
@@ -196,7 +199,10 @@ public sealed class MalformedContainerSweepTests
         {
             for (int value = 0x00; value <= 0xFF; value++)
             {
-                if ((byte)value != own) data.Add(kind, (byte)value);
+                if ((byte)value != own)
+                {
+                    data.Add(kind, (byte)value);
+                }
             }
         }
 
@@ -228,7 +234,10 @@ public sealed class MalformedContainerSweepTests
         TheoryData<byte> data = [];
         for (int value = 0x00; value <= 0xFF; value++)
         {
-            if ((byte)value != RsaOaepHashWire.Sha256Byte) data.Add((byte)value);
+            if ((byte)value != RsaOaepHashWire.Sha256Byte)
+            {
+                data.Add((byte)value);
+            }
         }
 
         return data;
@@ -413,7 +422,10 @@ public sealed class MalformedContainerSweepTests
     public async Task AnAllOnesStreamIsAContainerError(ContainerMethodKind kind)
     {
         byte[] ones = new byte[1_024];
-        for (int i = 0; i < ones.Length; i++) ones[i] = 0xFF;
+        for (int i = 0; i < ones.Length; i++)
+        {
+            ones[i] = 0xFF;
+        }
 
         await AssertContainerErrorAsync(kind, ones);
     }
@@ -503,7 +515,7 @@ public sealed class MalformedContainerSweepTests
     /// <param name="kind">The method.</param>
     /// <returns>The container bytes.</returns>
     private static Task<byte[]> ContainerAsync(ContainerMethodKind kind) =>
-        Containers.GetOrAdd(
+        _containers.GetOrAdd(
             kind,
             static k => ContainerMethodHarness.For(k)
                 .EncryptToBytesAsync(ContainerFixtures.Plaintext(PayloadLength)));

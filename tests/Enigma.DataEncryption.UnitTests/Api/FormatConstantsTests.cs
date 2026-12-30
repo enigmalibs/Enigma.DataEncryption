@@ -1,4 +1,3 @@
-using Enigma.DataEncryption;
 using Xunit;
 
 namespace Enigma.DataEncryption.UnitTests.Api;

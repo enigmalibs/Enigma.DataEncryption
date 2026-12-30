@@ -75,8 +75,16 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         RsaPemCredential.Validate(publicKeyPem, nameof(publicKeyPem));
         RsaOaepHashWire.ValidateArgument(oaepHash, nameof(oaepHash));
@@ -94,8 +102,16 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         RsaPemCredential.Validate(privateKeyPem, nameof(privateKeyPem));
 
         return DecryptCoreAsync(input, output, privateKeyPem, keyPassword, limits, progress, cancellationToken);

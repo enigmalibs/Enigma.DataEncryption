@@ -42,7 +42,7 @@ public sealed class RsaOaepHashWireTests
     [Fact]
     public void OneHashHasNumericValueZero_SoACastCannotProduceValidWireBytes()
     {
-        int[] numericValues = Enum.GetValues<RsaOaepHash>().Select(value => (int)value).ToArray();
+        int[] numericValues = [.. Enum.GetValues<RsaOaepHash>().Select(value => (int)value)];
 
         Assert.Contains(0, numericValues);
         Assert.DoesNotContain(0, new[]

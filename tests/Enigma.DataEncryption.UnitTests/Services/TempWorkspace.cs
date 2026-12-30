@@ -44,7 +44,10 @@ internal sealed class TempWorkspace : IDisposable
     {
         try
         {
-            if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+            if (Directory.Exists(_root))
+            {
+                Directory.Delete(_root, recursive: true);
+            }
         }
         catch (IOException)
         {

@@ -251,7 +251,10 @@ public sealed class MLKemCredentialFailureTests(MLKemKeyFixture keys)
         {
             foreach (MLKemParameterSet actual in MLKemKeyFixture.AllParameterSets)
             {
-                if (declared == actual) continue;
+                if (declared == actual)
+                {
+                    continue;
+                }
 
                 ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
                     () => MLKemTestData.EncryptToBytesAsync(

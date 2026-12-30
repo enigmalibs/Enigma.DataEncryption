@@ -30,7 +30,10 @@ internal static class RsaPemCredential
     /// <exception cref="ArgumentException"><paramref name="pem"/> is empty.</exception>
     internal static void Validate(string pem, string paramName)
     {
-        if (pem is null) throw new ArgumentNullException(paramName);
+        if (pem is null)
+        {
+            throw new ArgumentNullException(paramName);
+        }
 
         if (pem.Length == 0)
         {

@@ -29,7 +29,11 @@ internal static class PasswordCredential
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
     internal static void Validate(byte[] password, string paramName)
     {
-        if (password is null) throw new ArgumentNullException(paramName);
+        if (password is null)
+        {
+            throw new ArgumentNullException(paramName);
+        }
+
         if (password.Length == 0)
         {
             throw new ArgumentException("The password must not be empty.", paramName);
@@ -43,7 +47,11 @@ internal static class PasswordCredential
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
     internal static void Validate(char[] password, string paramName)
     {
-        if (password is null) throw new ArgumentNullException(paramName);
+        if (password is null)
+        {
+            throw new ArgumentNullException(paramName);
+        }
+
         if (password.Length == 0)
         {
             throw new ArgumentException("The password must not be empty.", paramName);

@@ -40,7 +40,7 @@ public sealed class Pbkdf2GoldenVectorTests
     /// <summary>
     /// The complete 114-byte AES-256-GCM container: 53-byte header, 45-byte ciphertext, 16-byte GCM tag.
     /// </summary>
-    private static readonly byte[] ExpectedAesContainer =
+    private static readonly byte[] _expectedAesContainer =
     [
         0xEC, 0xDE,                                     // magic
         0x01,                                           // method: PBKDF2
@@ -64,7 +64,7 @@ public sealed class Pbkdf2GoldenVectorTests
     ];
 
     /// <summary>The same container under Twofish-256-GCM — the cipher byte and the payload differ.</summary>
-    private static readonly byte[] ExpectedTwofishContainer =
+    private static readonly byte[] _expectedTwofishContainer =
     [
         0xEC, 0xDE,                                     // magic
         0x01,                                           // method: PBKDF2
@@ -91,7 +91,7 @@ public sealed class Pbkdf2GoldenVectorTests
     /// The data key the vectors' inputs derive to, from Python:
     /// <c>hashlib.pbkdf2_hmac('sha256', b'correct horse battery staple', bytes(range(0x10, 0x20)), 100000, 32)</c>.
     /// </summary>
-    private static readonly byte[] ExpectedDataKey =
+    private static readonly byte[] _expectedDataKey =
     [
         0x27, 0xEC, 0x20, 0xAC, 0x9D, 0x4C, 0x5D, 0xC7, 0xE4, 0x1D, 0x7F, 0x5A, 0x5C, 0xD3, 0xDB, 0x8F,
         0x7E, 0x95, 0xA0, 0x6F, 0x11, 0xFA, 0x23, 0x2A, 0xA3, 0x79, 0x7F, 0xE8, 0xD8, 0x2A, 0xE2, 0x76,
@@ -101,11 +101,11 @@ public sealed class Pbkdf2GoldenVectorTests
 
     [Fact]
     public async Task TheGoldenAesContainerIsReproducedByteForByte() =>
-        Assert.Equal(ExpectedAesContainer, await WriteGoldenContainerAsync(Cipher.Aes256Gcm));
+        Assert.Equal(_expectedAesContainer, await WriteGoldenContainerAsync(Cipher.Aes256Gcm));
 
     [Fact]
     public async Task TheGoldenTwofishContainerIsReproducedByteForByte() =>
-        Assert.Equal(ExpectedTwofishContainer, await WriteGoldenContainerAsync(Cipher.Twofish256Gcm));
+        Assert.Equal(_expectedTwofishContainer, await WriteGoldenContainerAsync(Cipher.Twofish256Gcm));
 
     /// <summary>
     /// The AES vector rebuilt from the platform's PBKDF2, HMAC and AES-GCM — no library code involved in
@@ -115,7 +115,7 @@ public sealed class Pbkdf2GoldenVectorTests
     public void TheGoldenAesContainerIsWhatTheIndependentPrimitivesProduce()
     {
         byte[] dataKey = GoldenVectorPrimitives.Pbkdf2Key(GoldenPassword(), FormatTestData.Salt(), Iterations);
-        Assert.Equal(ExpectedDataKey, dataKey);
+        Assert.Equal(_expectedDataKey, dataKey);
 
         // The 37 header bytes before the tag, laid out from docs/format.md §3.1.
         byte[] headerBeforeTag =
@@ -134,7 +134,7 @@ public sealed class Pbkdf2GoldenVectorTests
             .. GoldenVectorPrimitives.AesGcmPayload(dataKey, FormatTestData.Nonce(), header, GoldenPlaintext()),
         ];
 
-        Assert.Equal(ExpectedAesContainer, container);
+        Assert.Equal(_expectedAesContainer, container);
     }
 
     /// <summary>
@@ -178,8 +178,8 @@ public sealed class Pbkdf2GoldenVectorTests
     [Fact]
     public void TheCommittedFixturesAreTheGoldenContainers()
     {
-        Assert.Equal(ExpectedAesContainer, PasswordTestData.Fixture("pbkdf2-aes.bin"));
-        Assert.Equal(ExpectedTwofishContainer, PasswordTestData.Fixture("pbkdf2-twofish.bin"));
+        Assert.Equal(_expectedAesContainer, PasswordTestData.Fixture("pbkdf2-aes.bin"));
+        Assert.Equal(_expectedTwofishContainer, PasswordTestData.Fixture("pbkdf2-twofish.bin"));
     }
 
     /// <summary>A fixture opened with the wrong password fails, as it would in the field.</summary>

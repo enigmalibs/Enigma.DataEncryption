@@ -134,7 +134,10 @@ public sealed class RsaKeyMaterialClearingTests(RsaKeyFixture keys)
         for (int i = 0; i < randomSource.Issued.Count; i++)
         {
             byte[] buffer = randomSource.Issued[i];
-            if (buffer.Length != DataEncryptionDefaults.DataKeySizeBytes) continue;
+            if (buffer.Length != DataEncryptionDefaults.DataKeySizeBytes)
+            {
+                continue;
+            }
 
             // The snapshot proves the test is not passing on a key that was zero to begin with.
             Assert.Contains((byte)0x01, Nonzero(randomSource.Snapshots[i]));

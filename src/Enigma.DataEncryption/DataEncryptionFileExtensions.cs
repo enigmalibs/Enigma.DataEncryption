@@ -108,7 +108,10 @@ public static partial class DataEncryptionFileExtensions
     {
         try
         {
-            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
         catch (IOException)
         {
@@ -129,9 +132,20 @@ public static partial class DataEncryptionFileExtensions
     /// <exception cref="ArgumentException">Either path is empty, or both name the same path.</exception>
     private static void ValidateTarget(object service, string inputPath, string outputPath)
     {
-        if (service is null) throw new ArgumentNullException(nameof(service));
-        if (inputPath is null) throw new ArgumentNullException(nameof(inputPath));
-        if (outputPath is null) throw new ArgumentNullException(nameof(outputPath));
+        if (service is null)
+        {
+            throw new ArgumentNullException(nameof(service));
+        }
+
+        if (inputPath is null)
+        {
+            throw new ArgumentNullException(nameof(inputPath));
+        }
+
+        if (outputPath is null)
+        {
+            throw new ArgumentNullException(nameof(outputPath));
+        }
 
         if (inputPath.Length == 0)
         {

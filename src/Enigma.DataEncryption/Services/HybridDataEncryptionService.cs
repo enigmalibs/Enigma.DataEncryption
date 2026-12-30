@@ -100,8 +100,16 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         RsaPemCredential.Validate(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
         MLKemKeyCredential.Validate(mlKemPublicKey, nameof(mlKemPublicKey));
@@ -122,8 +130,16 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         RsaPemCredential.Validate(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
         MLKemKeyCredential.Validate(mlKemPrivateKey, nameof(mlKemPrivateKey));
 

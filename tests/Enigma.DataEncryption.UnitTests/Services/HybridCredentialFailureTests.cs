@@ -214,7 +214,10 @@ public sealed class HybridCredentialFailureTests(HybridKeyFixture keys)
         {
             foreach (MLKemParameterSet actual in HybridKeyFixture.AllParameterSets)
             {
-                if (declared == actual) continue;
+                if (declared == actual)
+                {
+                    continue;
+                }
 
                 ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
                     () => HybridTestData.EncryptToBytesAsync(

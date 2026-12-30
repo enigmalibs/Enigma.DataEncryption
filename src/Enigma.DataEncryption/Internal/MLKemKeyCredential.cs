@@ -20,7 +20,10 @@ internal static class MLKemKeyCredential
     /// <exception cref="ArgumentException"><paramref name="key"/> is empty.</exception>
     internal static void Validate(byte[] key, string paramName)
     {
-        if (key is null) throw new ArgumentNullException(paramName);
+        if (key is null)
+        {
+            throw new ArgumentNullException(paramName);
+        }
 
         if (key.Length == 0)
         {

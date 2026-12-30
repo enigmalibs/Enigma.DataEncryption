@@ -76,8 +76,16 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         MLKemKeyCredential.Validate(publicKey, nameof(publicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
@@ -94,8 +102,16 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         MLKemKeyCredential.Validate(privateKey, nameof(privateKey));
 
         return DecryptCoreAsync(input, output, privateKey, limits, progress, cancellationToken);

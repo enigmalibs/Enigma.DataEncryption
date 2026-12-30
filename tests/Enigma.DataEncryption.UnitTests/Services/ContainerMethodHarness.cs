@@ -521,7 +521,7 @@ internal abstract class ContainerMethodHarness
             _service.DecryptFileAsync(inputPath, outputPath, _unrelatedPrivateKey);
 
         internal override Task DecryptFileWithEmptyCredentialAsync(string inputPath, string outputPath) =>
-            _service.DecryptFileAsync(inputPath, outputPath, Array.Empty<byte>());
+            _service.DecryptFileAsync(inputPath, outputPath, []);
     }
 
     private sealed class HybridHarness : ContainerMethodHarness

@@ -8,7 +8,6 @@ using Enigma.Core.Asymmetric.PublicKey;
 using Enigma.Core.Hashing.Hmac;
 using Enigma.Core.KeyDerivation;
 using Enigma.Core.Symmetric.BlockCiphers;
-using Enigma.DataEncryption;
 using Enigma.DataEncryption.UnitTests.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

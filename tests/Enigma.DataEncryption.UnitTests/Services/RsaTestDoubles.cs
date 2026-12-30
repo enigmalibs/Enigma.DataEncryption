@@ -60,7 +60,10 @@ internal sealed class RecordingRandomSource : IRandomSource
         {
             foreach (byte[] buffer in Issued)
             {
-                if (buffer.Length == DataEncryptionDefaults.DataKeySizeBytes) yield return buffer;
+                if (buffer.Length == DataEncryptionDefaults.DataKeySizeBytes)
+                {
+                    yield return buffer;
+                }
             }
         }
     }

@@ -23,7 +23,10 @@ public sealed class EncryptedDataInspector : IEncryptedDataInspector
         DataEncryptionLimits? limits = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
 
         return ReadHeaderCoreAsync(input, limits ?? DataEncryptionLimits.Default, cancellationToken);
     }
@@ -68,7 +71,10 @@ public sealed class EncryptedDataInspector : IEncryptedDataInspector
         }
         finally
         {
-            if (restorePosition) input.Position = originalPosition;
+            if (restorePosition)
+            {
+                input.Position = originalPosition;
+            }
         }
     }
 }

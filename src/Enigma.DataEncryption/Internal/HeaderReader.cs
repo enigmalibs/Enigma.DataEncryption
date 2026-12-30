@@ -413,7 +413,11 @@ internal static class HeaderReader
                 throw;
             }
 
-            if (read > 0) _mirror.Write(buffer, offset, read);
+            if (read > 0)
+            {
+                _mirror.Write(buffer, offset, read);
+            }
+
             return read;
         }
 
@@ -434,7 +438,11 @@ internal static class HeaderReader
                 throw;
             }
 
-            if (read > 0) _mirror.Write(buffer, offset, read);
+            if (read > 0)
+            {
+                _mirror.Write(buffer, offset, read);
+            }
+
             return read;
         }
 
@@ -452,7 +460,11 @@ internal static class HeaderReader
                 throw;
             }
 
-            if (read > 0) _mirror.Write(buffer.Slice(0, read));
+            if (read > 0)
+            {
+                _mirror.Write(buffer[..read]);
+            }
+
             return read;
         }
 
@@ -471,7 +483,11 @@ internal static class HeaderReader
                 throw;
             }
 
-            if (read > 0) _mirror.Write(buffer.Span.Slice(0, read));
+            if (read > 0)
+            {
+                _mirror.Write(buffer.Span[..read]);
+            }
+
             return read;
         }
 #endif

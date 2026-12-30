@@ -27,7 +27,7 @@ public sealed class HeaderGoldenBytesTests
     /// <summary>
     /// The complete 53-byte PBKDF2 header for the fixed inputs, AES-256-GCM and 600,000 iterations.
     /// </summary>
-    private static readonly byte[] ExpectedPbkdf2Header =
+    private static readonly byte[] _expectedPbkdf2Header =
     [
         0xEC, 0xDE,                                     // magic
         0x01,                                           // method: PBKDF2
@@ -44,7 +44,7 @@ public sealed class HeaderGoldenBytesTests
     /// The complete 61-byte Argon2 header for the fixed inputs, Twofish-256-GCM and the default costs
     /// (3 passes, 4 lanes, 65,536 KiB).
     /// </summary>
-    private static readonly byte[] ExpectedArgon2Header =
+    private static readonly byte[] _expectedArgon2Header =
     [
         0xEC, 0xDE,                                     // magic
         0x02,                                           // method: Argon2
@@ -62,13 +62,13 @@ public sealed class HeaderGoldenBytesTests
     [Fact]
     public async Task Pbkdf2Header_MatchesTheGoldenBytes() =>
         Assert.Equal(
-            ExpectedPbkdf2Header,
+            _expectedPbkdf2Header,
             await FormatTestData.BuildHeaderAsync(HeaderShape.Pbkdf2, Cipher.Aes256Gcm));
 
     [Fact]
     public async Task Argon2Header_MatchesTheGoldenBytes() =>
         Assert.Equal(
-            ExpectedArgon2Header,
+            _expectedArgon2Header,
             await FormatTestData.BuildHeaderAsync(HeaderShape.Argon2, Cipher.Twofish256Gcm));
 
     // --- Little-endian Int32 encoding (§1.1) ------------------------------------------------------

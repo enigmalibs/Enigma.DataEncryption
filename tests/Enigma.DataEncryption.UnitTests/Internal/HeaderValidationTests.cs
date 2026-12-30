@@ -119,7 +119,10 @@ public sealed class HeaderValidationTests
         {
             foreach (HeaderShape other in FormatTestData.AllShapes)
             {
-                if (shape != other) data.Add(shape, FormatTestData.MethodOf(other));
+                if (shape != other)
+                {
+                    data.Add(shape, FormatTestData.MethodOf(other));
+                }
             }
         }
 

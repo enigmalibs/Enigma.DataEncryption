@@ -75,8 +75,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
         CostParameters.ValidatePbkdf2(iterations);
@@ -95,8 +103,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         CancellationToken cancellationToken = default)
     {
         // The same checks as the overload above, for the same reason: they must not wait for the task.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
         CostParameters.ValidatePbkdf2(iterations);
@@ -114,8 +130,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptCoreAsync(input, output, password, limits, progress, cancellationToken);
@@ -130,8 +154,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptWithEncodedPasswordAsync(input, output, password, limits, progress, cancellationToken);

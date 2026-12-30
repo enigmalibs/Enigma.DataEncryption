@@ -43,7 +43,7 @@ public sealed class MLKemParameterSetWireTests
     [Fact]
     public void OneParameterSetHasNumericValueZero_SoACastCannotProduceValidWireBytes()
     {
-        int[] numericValues = Enum.GetValues<MLKemParameterSet>().Select(value => (int)value).ToArray();
+        int[] numericValues = [.. Enum.GetValues<MLKemParameterSet>().Select(value => (int)value)];
 
         Assert.Contains(0, numericValues);
         Assert.DoesNotContain(0, new[]

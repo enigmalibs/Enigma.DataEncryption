@@ -242,7 +242,10 @@ public sealed class MLKemTamperingTests(MLKemKeyFixture keys)
 
         foreach (MLKemParameterSet claimed in MLKemKeyFixture.AllParameterSets)
         {
-            if (claimed == written) continue;
+            if (claimed == written)
+            {
+                continue;
+            }
 
             byte[] edited = FormatTestData.WithByteAt(
                 container, MLKemTestData.ParameterSetOffset, MLKemTestData.WireByteOf(claimed));

@@ -269,7 +269,10 @@ public sealed class HybridTamperingTests(HybridKeyFixture keys)
 
         foreach (MLKemParameterSet claimed in HybridKeyFixture.AllParameterSets)
         {
-            if (claimed == written) continue;
+            if (claimed == written)
+            {
+                continue;
+            }
 
             byte[] edited = FormatTestData.WithByteAt(
                 container, HybridTestData.ParameterSetOffset, MLKemTestData.WireByteOf(claimed));

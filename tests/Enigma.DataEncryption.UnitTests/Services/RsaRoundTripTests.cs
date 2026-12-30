@@ -143,7 +143,10 @@ public sealed class RsaRoundTripTests(RsaKeyFixture keys)
 
         foreach (RsaOaepHash other in RsaTestData.AllOaepHashes)
         {
-            if (other == oaepHash) continue;
+            if (other == oaepHash)
+            {
+                continue;
+            }
 
             Assert.ThrowsAny<CryptographicException>(
                 () => RsaTestData.UnwrapOaep(wrappedKey, keys.PrivateKeyPem, oaepHash: other));
