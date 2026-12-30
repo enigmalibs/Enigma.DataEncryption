@@ -48,6 +48,7 @@ public interface IEncryptedDataInspector
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/> is <see langword="null"/>.</exception>
+    /// <exception cref="IOException">Reading <paramref name="input"/> failed. Any exception the stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid format-<c>0x10</c> container, the stream ends inside it, or a cost or length field is out of bounds.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
     Task<EncryptedDataHeader> ReadHeaderAsync(

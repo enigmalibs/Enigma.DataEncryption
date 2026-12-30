@@ -122,6 +122,7 @@ public interface IRsaDataEncryptionService
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="privateKeyPem"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="privateKeyPem"/> is empty, or is not a readable RSA private-key PEM. A PEM that cannot be parsed — invalid Base64 included — is a credential-supply error, never a <see cref="DataEncryptionException"/>; the cause is kept as <see cref="System.Exception.InnerException"/>.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid RSA container, its OAEP-hash byte is undefined or the reserved SHA-1 value, the wrapped-key length is out of bounds, or the wrapped key does not hold a 32-byte data key.</exception>
     /// <exception cref="DataDecryptionException">The private key does not open the container — an OAEP unwrap failure (which is also how an encrypted PEM supplied with the wrong or no passphrase surfaces, the underlying exception kept as <see cref="System.Exception.InnerException"/>) or a key-confirmation mismatch — or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>

@@ -152,6 +152,7 @@ public interface IHybridDataEncryptionService
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/>, <paramref name="rsaPrivateKeyPem"/> or <paramref name="mlKemPrivateKey"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="rsaPrivateKeyPem"/> or <paramref name="mlKemPrivateKey"/> is empty, or <paramref name="rsaPrivateKeyPem"/> cannot be parsed as an RSA private-key PEM.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid hybrid container, its parameter-set byte is undefined, a length field is out of bounds, or the RSAES-OAEP ciphertext unwraps to something other than 32 bytes.</exception>
     /// <exception cref="DataDecryptionException">
     /// Either private key is wrong, the payload fails authentication, or a secret could not be recovered

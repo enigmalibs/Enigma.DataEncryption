@@ -573,6 +573,7 @@ The exception a reader raises is part of the contract.
 | ML-KEM parameter-set byte undefined (methods `0x04` and `0x05`) | `DataEncryptionFormatException` |
 | RSA OAEP-hash byte `0x00`, the reserved `0x01`, or `0x05`–`0xFF` (method `0x03`) | `DataEncryptionFormatException` |
 | Stream ends inside the header | `DataEncryptionFormatException` |
+| The caller's stream itself fails while the header or the payload is read (a lost connection, a disposed stream) | the stream's own exception, unchanged — it says nothing about the container |
 | A cost or length field exceeds `DataEncryptionLimits`, or is `<= 0` | `DataEncryptionFormatException` |
 | `Enigma.Core` `ReadLengthValue*` `InvalidOperationException` | translated to `DataEncryptionFormatException` |
 | RSA wrapped key that unwraps to a length other than 32 bytes | `DataEncryptionFormatException` |

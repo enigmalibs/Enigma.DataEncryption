@@ -38,7 +38,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | FEATURE-E4D7     | Icon for the NuGet package                         | DONE      | docs/plan/FEATURE-E4D7.md     |
 | FEATURE-CC7F     | Full solution review & fix planning                | DONE      | docs/plan/FEATURE-CC7F.md     |
 | CODE-REVIEW-7479 | [Critical] Wrappers delete unopened file           | DONE      | docs/plan/CODE-REVIEW-7479.md |
-| CODE-REVIEW-FA69 | [High] I/O errors read as bad container            | TODO      | docs/plan/CODE-REVIEW-FA69.md |
+| CODE-REVIEW-FA69 | [High] I/O errors read as bad container            | DONE      | docs/plan/CODE-REVIEW-FA69.md |
 | CODE-REVIEW-5785 | [Medium] Hybrid: unusable RSA key error            | TODO      | docs/plan/CODE-REVIEW-5785.md |
 | CODE-REVIEW-CBED | [Medium] Duplicated key transport                  | TODO      | docs/plan/CODE-REVIEW-CBED.md |
 | CODE-REVIEW-32ED | [Medium] Document blocking derivation              | TODO      | docs/plan/CODE-REVIEW-32ED.md |

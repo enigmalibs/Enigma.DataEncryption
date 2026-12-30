@@ -30,6 +30,13 @@ namespace Enigma.DataEncryption.Internal;
 /// (<c>docs/format.md</c> §9).
 /// </para>
 /// <para>
+/// <b>A failure of the caller's own stream is not one of them.</b> A lost connection is an
+/// <see cref="IOException"/> too, and a disposed stream an <see cref="InvalidOperationException"/>
+/// (<see cref="ObjectDisposedException"/> derives from it), but neither says anything about the container.
+/// The type cannot tell them apart, so <see cref="TeeStream"/> remembers what the stream threw, and that
+/// exception propagates unchanged.
+/// </para>
+/// <para>
 /// The stream need not be seekable and is never disposed. On return it is positioned at the first
 /// payload byte.
 /// </para>
@@ -107,12 +114,12 @@ internal static class HeaderReader
                     $"Undefined container method byte 0x{(byte)method:X2} at header offset 2."),
             };
         }
-        catch (IOException exception)
+        catch (IOException exception) when (!tee.WasThrownByInnerStream(exception))
         {
             throw new DataEncryptionFormatException(
                 "The stream ended inside the container header.", exception);
         }
-        catch (InvalidOperationException exception)
+        catch (InvalidOperationException exception) when (!tee.WasThrownByInnerStream(exception))
         {
             throw new DataEncryptionFormatException(
                 "A container header length field is negative or above its permitted maximum.", exception);
@@ -358,18 +365,26 @@ internal static class HeaderReader
     /// <c>ReadLengthValueAsync</c> consumes its 4-byte length prefix inside Enigma.Core, where a
     /// call-site tee cannot see it. It reports itself as non-seekable and non-writable so nothing
     /// upstream can move the position behind the mirror's back, and it never disposes the stream it
-    /// wraps.
+    /// wraps. It also remembers a failure of that stream, for <see cref="HeaderReader"/> to recognise.
     /// </remarks>
     private sealed class TeeStream : Stream
     {
         private readonly Stream _inner;
         private readonly MemoryStream _mirror;
+        private Exception? _innerFailure;
 
         internal TeeStream(Stream inner, MemoryStream mirror)
         {
             _inner = inner;
             _mirror = mirror;
         }
+
+        /// <summary>
+        /// Tells a failure of the wrapped stream from one Enigma.Core raised about the bytes it read.
+        /// </summary>
+        /// <param name="exception">The exception to identify.</param>
+        /// <returns><see langword="true"/> when the wrapped stream threw this very instance.</returns>
+        internal bool WasThrownByInnerStream(Exception exception) => ReferenceEquals(exception, _innerFailure);
 
         public override bool CanRead => true;
 
@@ -387,7 +402,17 @@ internal static class HeaderReader
 
         public override int Read(byte[] buffer, int offset, int count)
         {
-            int read = _inner.Read(buffer, offset, count);
+            int read;
+            try
+            {
+                read = _inner.Read(buffer, offset, count);
+            }
+            catch (Exception exception)
+            {
+                _innerFailure = exception;
+                throw;
+            }
+
             if (read > 0) _mirror.Write(buffer, offset, read);
             return read;
         }
@@ -398,7 +423,17 @@ internal static class HeaderReader
             int count,
             CancellationToken cancellationToken)
         {
-            int read = await _inner.ReadAsync(buffer, offset, count, cancellationToken).ConfigureAwait(false);
+            int read;
+            try
+            {
+                read = await _inner.ReadAsync(buffer, offset, count, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _innerFailure = exception;
+                throw;
+            }
+
             if (read > 0) _mirror.Write(buffer, offset, read);
             return read;
         }
@@ -406,7 +441,17 @@ internal static class HeaderReader
 #if !NETSTANDARD2_0
         public override int Read(Span<byte> buffer)
         {
-            int read = _inner.Read(buffer);
+            int read;
+            try
+            {
+                read = _inner.Read(buffer);
+            }
+            catch (Exception exception)
+            {
+                _innerFailure = exception;
+                throw;
+            }
+
             if (read > 0) _mirror.Write(buffer.Slice(0, read));
             return read;
         }
@@ -415,7 +460,17 @@ internal static class HeaderReader
             Memory<byte> buffer,
             CancellationToken cancellationToken = default)
         {
-            int read = await _inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            int read;
+            try
+            {
+                read = await _inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _innerFailure = exception;
+                throw;
+            }
+
             if (read > 0) _mirror.Write(buffer.Span.Slice(0, read));
             return read;
         }

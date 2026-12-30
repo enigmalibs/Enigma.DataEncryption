@@ -159,6 +159,7 @@ public interface IArgon2DataEncryptionService
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid Argon2 container, or a cost field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong (key-confirmation mismatch), or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
@@ -201,6 +202,7 @@ public interface IArgon2DataEncryptionService
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid Argon2 container, or a cost field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong (key-confirmation mismatch), or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
