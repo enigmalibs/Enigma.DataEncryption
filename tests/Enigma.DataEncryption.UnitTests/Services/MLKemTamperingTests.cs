@@ -420,9 +420,9 @@ public sealed class MLKemTamperingTests(MLKemKeyFixture keys)
     /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
-    /// The systematic sweep across all four methods lives in PHASE05; this is the ML-KEM slice of it, so a
-    /// regression here is caught in the phase that introduced it. The credential is valid throughout, so only
-    /// container errors are admissible outcomes.
+    /// The systematic sweep across all methods lives in <see cref="MalformedContainerSweepTests"/>; this is the
+    /// ML-KEM slice of it, kept here so a regression is caught in the suite that owns the method. The credential is
+    /// valid throughout, so only container errors are admissible.
     /// </remarks>
     [Fact]
     public async Task EveryCorruptionIsRejectedWithADocumentedException()

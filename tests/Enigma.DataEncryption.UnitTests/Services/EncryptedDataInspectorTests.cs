@@ -422,7 +422,7 @@ public sealed class EncryptedDataInspectorTests
 
     /// <summary>
     /// A null stream faults the call rather than the returned task: validation is synchronous, the same
-    /// convention the four encryption services follow.
+    /// convention the encryption services follow.
     /// </summary>
     [Fact]
     public void ANullStreamThrowsSynchronously()

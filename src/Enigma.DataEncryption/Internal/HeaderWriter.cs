@@ -18,8 +18,8 @@ namespace Enigma.DataEncryption.Internal;
 /// <para>
 /// The header <b>is</b> the AAD (<c>docs/format.md</c> §5), so materializing it in memory is required
 /// regardless. Building it, tagging it, writing it and returning it from one place makes
-/// "the AAD is exactly what was written" structurally true rather than something the four services
-/// each have to remember.
+/// "the AAD is exactly what was written" structurally true rather than something every service
+/// has to remember.
 /// </para>
 /// <para>
 /// The ordering matters and is not circular: the tag is computed over the header bytes that

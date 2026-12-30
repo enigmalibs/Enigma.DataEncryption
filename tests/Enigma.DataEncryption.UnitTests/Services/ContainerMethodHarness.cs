@@ -19,7 +19,7 @@ namespace Enigma.DataEncryption.UnitTests.Services;
 /// <remarks>
 /// <para>
 /// PHASE02–PHASE04 each brought their own adapter or static helper, shaped around the arguments that
-/// method actually takes. This one goes the other way: it hides every difference between the four, which
+/// method actually takes. This one goes the other way: it hides every difference between them, which
 /// is exactly what a suite asserting "no container makes the library throw the wrong kind of exception"
 /// or "one instance is safe to drive concurrently" needs. Where a suite <i>does</i> care about a method's
 /// own arguments, the per-method helpers remain the right tool.

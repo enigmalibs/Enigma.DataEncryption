@@ -109,8 +109,8 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
     /// <para>
     /// <b>The data key is never generated here.</b> Encapsulation produces it: the 32-byte FIPS 203 shared
     /// secret <i>is</i> the data key, with no further derivation (<c>docs/format.md</c> §3.4). So this method
-    /// asks <see cref="IRandomSource"/> for the nonce and nothing else — the one method of the four that
-    /// draws no key material of its own.
+    /// asks <see cref="IRandomSource"/> for the nonce and nothing else — the only method that draws no
+    /// key material of its own.
     /// </para>
     /// <para>
     /// The encapsulation comes before the header is built, and therefore before anything is written: a public

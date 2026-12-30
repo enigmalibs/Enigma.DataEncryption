@@ -30,7 +30,7 @@ public sealed class EncryptedDataInspector : IEncryptedDataInspector
 
     /// <summary>
     /// Parses the header through <see cref="HeaderReader"/> with <b>no expected method</b> — the
-    /// inspector reads all four — and restores the stream position when it can.
+    /// inspector reads them all — and restores the stream position when it can.
     /// </summary>
     /// <remarks>
     /// <para>

@@ -15,8 +15,8 @@ namespace Enigma.DataEncryption.Internal;
 /// <remarks>
 /// <para>
 /// The four fixed GCM parameters of <c>docs/format.md</c> §4 — mode, padding, tag size and
-/// "associated data is the header" — are applied here rather than at each of the four call sites, so
-/// they cannot drift apart between methods. The cipher is resolved through
+/// "associated data is the header" — are applied here rather than in each service, so they cannot
+/// drift apart between methods. The cipher is resolved through
 /// <see cref="CipherResolver"/>; everything else is invariant.
 /// </para>
 /// <para>

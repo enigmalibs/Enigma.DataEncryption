@@ -197,7 +197,7 @@ src/Enigma.DataEncryption/           The library
   Exceptions/                        DataEncryptionException + Format/Decryption subclasses
   Services/                          The 5 encryption services + the inspector (interface + impl)
   Internal/                          The format machinery (all internal — see below)
-    HeaderWriter.cs                  Builds, tags, writes and returns each of the 4 header shapes
+    HeaderWriter.cs                  Builds, tags, writes and returns each of the 5 header shapes
     HeaderReader.cs                  Parses a header, tee-ing the AAD; translates Enigma.Core's stream failures
     ParsedHeader.cs                  Reader result: public header + raw AAD + method-specific key material
     CipherResolver.cs                Cipher ↔ header byte, and Cipher → IBlockCipherService

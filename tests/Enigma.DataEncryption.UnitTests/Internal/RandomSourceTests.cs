@@ -11,7 +11,7 @@ namespace Enigma.DataEncryption.UnitTests.Internal;
 /// </summary>
 /// <remarks>
 /// This is not a test of the underlying CSPRNG's quality — that is Enigma.Core's to make. What is tested
-/// here is the contract the four services rely on: the requested number of bytes come back, and
+/// here is the contract the encryption services rely on: the requested number of bytes come back, and
 /// successive calls do not return the same bytes.
 /// </remarks>
 public sealed class RandomSourceTests

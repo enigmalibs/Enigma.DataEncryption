@@ -471,8 +471,8 @@ public sealed class PasswordFailureTests
     /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
-    /// The systematic sweep across all four methods lives in PHASE05; this is the password-method slice of
-    /// it, so a regression here is caught in the phase that introduced it.
+    /// The systematic sweep across all methods lives in <see cref="MalformedContainerSweepTests"/>; this is the
+    /// password-method slice of it, kept here so a regression is caught in the suite that owns the methods.
     /// </remarks>
     [Theory]
     [MemberData(nameof(Methods))]
