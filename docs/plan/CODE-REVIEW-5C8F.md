@@ -1,6 +1,6 @@
 # CODE-REVIEW-5C8F — [Low] Split the file extensions
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5c8f-split-file-extensions`
 **Run:** feature/2026-12-30-net10-core3-review-release

@@ -192,7 +192,8 @@ src/Enigma.DataEncryption/           The library
   DataEncryptionDefaults.cs          Format version, fixed sizes, default KDF costs
   DataEncryptionLimits.cs            Header-field upper bounds (+ the shared Default)
   EncryptedDataHeader.cs             Parsed header record returned by the inspector
-  DataEncryptionFileExtensions.cs    File-path wrappers (14 extension methods)
+  DataEncryptionFileExtensions.cs    File-path wrappers: the shared file handling (open, clean up, path checks)
+  DataEncryptionFileExtensions.*.cs  The 14 extension methods, one file per method (partial class)
   ServiceCollectionExtensions.cs     AddEnigmaDataEncryption() — ns Microsoft.Extensions.DependencyInjection
   Exceptions/                        DataEncryptionException + Format/Decryption subclasses
   Services/                          The 5 encryption services + the inspector (interface + impl)
