@@ -1,6 +1,6 @@
 # CODE-REVIEW-9038 — [Medium] Sweeps accept silent success
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9038-sweep-assertions`
 **Run:** feature/2026-12-30-net10-core3-review-release

@@ -972,8 +972,9 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
     }
 
     /// <summary>
-    /// Nothing above ever surfaces an exception type the contract does not name — no
-    /// <see cref="NullReferenceException"/>, no indexing failure, no unwrapped Enigma.Core exception.
+    /// Every damaged copy of a container is rejected, and never with an exception type the contract does not
+    /// name: no <see cref="NullReferenceException"/>, no indexing failure, no unwrapped
+    /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
     /// The systematic sweep across all five methods lives in <see cref="MalformedContainerSweepTests"/>;
@@ -981,40 +982,16 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
     /// method. Both credentials are valid throughout, so only container errors are admissible.
     /// </remarks>
     [Fact]
-    public async Task NoCorruptionEverEscapesTheDocumentedExceptionTypes()
+    public async Task EveryCorruptionIsRejectedWithADocumentedException()
     {
         const MLKemParameterSet parameterSet = MLKemParameterSet.MLKem512;
         byte[] container = await HybridTestData.EncryptToBytesAsync(
             keys.RsaPublicKeyPem, keys.MLKemPublicKey(parameterSet), HybridTestData.Plaintext(32),
             Cipher.Aes256Gcm, parameterSet);
 
-        List<byte[]> corrupted = [];
-        for (int offset = 0; offset < container.Length; offset++)
-        {
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0x00));
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0xFF));
-        }
-
-        for (int length = 0; length <= container.Length; length++)
-        {
-            corrupted.Add(container[..length]);
-        }
-
-        foreach (byte[] candidate in corrupted)
-        {
-            try
-            {
-                await HybridTestData.DecryptToBytesAsync(
-                    keys.RsaPrivateKeyPem, keys.MLKemPrivateKey(parameterSet), candidate);
-            }
-            catch (DataEncryptionFormatException)
-            {
-                // Documented.
-            }
-            catch (DataDecryptionException)
-            {
-                // Documented.
-            }
-        }
+        await CorruptionSweep.AssertEveryCorruptionIsRejectedAsync(
+            container,
+            candidate => HybridTestData.DecryptToBytesAsync(
+                keys.RsaPrivateKeyPem, keys.MLKemPrivateKey(parameterSet), candidate));
     }
 }

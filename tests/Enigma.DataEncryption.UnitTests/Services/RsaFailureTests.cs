@@ -732,8 +732,9 @@ public sealed class RsaFailureTests(RsaKeyFixture keys)
     }
 
     /// <summary>
-    /// Nothing above ever surfaces an exception type the contract does not name — no
-    /// <see cref="NullReferenceException"/>, no indexing failure, no unwrapped Enigma.Core exception.
+    /// Every damaged copy of a container is rejected, and never with an exception type the contract does not
+    /// name: no <see cref="NullReferenceException"/>, no indexing failure, no unwrapped
+    /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
     /// The systematic sweep across all four methods lives in PHASE05; this is the RSA slice of it, so a
@@ -741,36 +742,12 @@ public sealed class RsaFailureTests(RsaKeyFixture keys)
     /// only container errors are admissible outcomes.
     /// </remarks>
     [Fact]
-    public async Task NoCorruptionEverEscapesTheDocumentedExceptionTypes()
+    public async Task EveryCorruptionIsRejectedWithADocumentedException()
     {
         byte[] container = await RsaTestData.EncryptToBytesAsync(keys.PublicKeyPem, RsaTestData.Plaintext(32));
 
-        List<byte[]> corrupted = [];
-        for (int offset = 0; offset < container.Length; offset++)
-        {
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0x00));
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0xFF));
-        }
-
-        for (int length = 0; length <= container.Length; length++)
-        {
-            corrupted.Add(container[..length]);
-        }
-
-        foreach (byte[] candidate in corrupted)
-        {
-            try
-            {
-                await RsaTestData.DecryptToBytesAsync(keys.PrivateKeyPem, candidate);
-            }
-            catch (DataEncryptionFormatException)
-            {
-                // Documented.
-            }
-            catch (DataDecryptionException)
-            {
-                // Documented.
-            }
-        }
+        await CorruptionSweep.AssertEveryCorruptionIsRejectedAsync(
+            container,
+            candidate => RsaTestData.DecryptToBytesAsync(keys.PrivateKeyPem, candidate));
     }
 }

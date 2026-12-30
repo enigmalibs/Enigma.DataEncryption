@@ -475,9 +475,9 @@ public sealed class PasswordFailureTests
     }
 
     /// <summary>
-    /// Nothing above ever surfaces an exception type the contract does not name — no
-    /// <see cref="System.NullReferenceException"/>, no indexing failure, no unwrapped Enigma.Core
-    /// exception.
+    /// Every damaged copy of a container is rejected, and never with an exception type the contract does not
+    /// name: no <see cref="System.NullReferenceException"/>, no indexing failure, no unwrapped
+    /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
     /// The systematic sweep across all four methods lives in PHASE05; this is the password-method slice of
@@ -485,37 +485,13 @@ public sealed class PasswordFailureTests
     /// </remarks>
     [Theory]
     [MemberData(nameof(Methods))]
-    public async Task NoCorruptionEverEscapesTheDocumentedExceptionTypes(PasswordMethod method)
+    public async Task EveryCorruptionIsRejectedWithADocumentedException(PasswordMethod method)
     {
         PasswordServiceAdapter adapter = PasswordServiceAdapter.Create(method);
         byte[] container = await PasswordTestData.EncryptToBytesAsync(adapter, PasswordTestData.Plaintext(96));
 
-        List<byte[]> corrupted = [];
-        for (int offset = 0; offset < container.Length; offset++)
-        {
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0x00));
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0xFF));
-        }
-
-        for (int length = 0; length <= container.Length; length++)
-        {
-            corrupted.Add(container[..length]);
-        }
-
-        foreach (byte[] candidate in corrupted)
-        {
-            try
-            {
-                await PasswordTestData.DecryptToBytesAsync(adapter, candidate);
-            }
-            catch (DataEncryptionFormatException)
-            {
-                // Documented.
-            }
-            catch (DataDecryptionException)
-            {
-                // Documented.
-            }
-        }
+        await CorruptionSweep.AssertEveryCorruptionIsRejectedAsync(
+            container,
+            candidate => PasswordTestData.DecryptToBytesAsync(adapter, candidate));
     }
 }
