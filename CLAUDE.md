@@ -206,6 +206,8 @@ src/Enigma.DataEncryption/           The library
     PayloadCipher.cs                 The shared GCM payload stage (header as AAD) + the AEAD-failure translation
     PasswordCredential.cs            Password validation + the char[] → UTF-8 encoding both KDF methods share
     RsaPemCredential.cs              PEM validation + import into Enigma.Core's RsaKey, for methods 0x03 and 0x05
+    RsaKeyTransport.cs               RSAES-OAEP wrap/unwrap + its error mapping, for methods 0x03 and 0x05
+    MLKemKeyTransport.cs             ML-KEM encapsulate/decapsulate + its error mapping, for methods 0x04 and 0x05
     HybridKeyCombiner.cs             Method 0x05's split-key-PRF combiner (§3.5.1) — see the note above
     CryptoHelpers.cs                 FixedTimeEquals + Clear(params byte[]?[])
     FormatLayout.cs                  Magic bytes + the 5 header lengths (computed, not literal)

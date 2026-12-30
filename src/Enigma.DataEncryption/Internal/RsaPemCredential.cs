@@ -18,7 +18,7 @@ namespace Enigma.DataEncryption.Internal;
 /// <para>
 /// <b>A PEM that cannot be decrypted is not handled here.</b> A wrong or missing passphrase leaves
 /// <see cref="ImportPrivateKey"/> as a <see cref="System.Security.Cryptography.CryptographicException"/>, and
-/// the calling service reports it together with an unwrap failure, as §9 requires.
+/// <see cref="RsaKeyTransport"/> reports it together with an unwrap failure, as §9 requires.
 /// </para>
 /// </remarks>
 internal static class RsaPemCredential

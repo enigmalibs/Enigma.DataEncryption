@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Core.Asymmetric.PublicKey;
@@ -132,7 +131,12 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
             // it, so it never needs to be reproducible from a credential.
             dataKey = _randomSource.GenerateRandomBytes(DataEncryptionDefaults.DataKeySizeBytes);
 
-            byte[] wrappedKey = WrapDataKey(dataKey, publicKeyPem, oaepHash);
+            byte[] wrappedKey = RsaKeyTransport.Wrap(
+                _publicKeyServiceFactory.CreatePublicKeyService(),
+                dataKey,
+                publicKeyPem,
+                oaepHash,
+                nameof(publicKeyPem));
 
             byte[] header = await HeaderWriter.WriteRsaHeaderAsync(
                 output,
@@ -192,7 +196,13 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         {
             // Non-null for method 0x03 too: the reader resolves offset 5 or throws. The hash comes from
             // the container, never from the caller — docs/format.md §3.3.
-            dataKey = UnwrapDataKey(wrappedKey, privateKeyPem, parsed.RsaOaepHash!.Value, keyPassword);
+            dataKey = RsaKeyTransport.Unwrap(
+                _publicKeyServiceFactory.CreatePublicKeyService(),
+                wrappedKey,
+                privateKeyPem,
+                keyPassword,
+                parsed.RsaOaepHash!.Value,
+                nameof(privateKeyPem));
 
             if (!KeyConfirmation.Verify(
                     _hmacServiceFactory.CreateHmacSha256Service(),
@@ -219,108 +229,5 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         {
             CryptoHelpers.Clear(dataKey);
         }
-    }
-
-    /// <summary>
-    /// Wraps the data key under the recipient's public key with the selected OAEP hash, translating a
-    /// public key Enigma.Core cannot wrap with into an argument error.
-    /// </summary>
-    /// <param name="dataKey">The 32-byte data key to transport.</param>
-    /// <param name="publicKeyPem">The recipient's public key, PEM-encoded.</param>
-    /// <param name="oaepHash">The OAEP padding hash, already validated.</param>
-    /// <returns>The OAEP ciphertext, whose length becomes the header's <c>N</c>.</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>A modulus too small for the hash is the caller's public key being unusable, so it is reported
-    /// that way.</b> RFC 8017 §7.1.1 needs <c>k &gt;= 2·hLen + 34</c> to wrap 32 bytes — 98 bytes for
-    /// SHA-256, 130 for SHA-384, 162 for SHA-512 — and Enigma.Core reports a shortfall as
-    /// <see cref="CryptographicException"/>. This is the encrypt side, where the public key is the only
-    /// thing the caller supplied that the operation can be about, so the failure becomes
-    /// <see cref="ArgumentException"/> on <paramref name="publicKeyPem"/> with the original kept as
-    /// <see cref="Exception.InnerException"/> — matching what <c>docs/format.md</c> §9 already prescribes
-    /// for ML-KEM's <c>Encapsulate</c>.
-    /// </para>
-    /// <para>
-    /// The failure is translated rather than predicted from <see cref="RsaKey.KeySizeBits"/>: Enigma.Core
-    /// already applies the RFC's rule, and a second copy of it here could only disagree.
-    /// </para>
-    /// </remarks>
-    private byte[] WrapDataKey(byte[] dataKey, string publicKeyPem, RsaOaepHash oaepHash)
-    {
-        RsaKey publicKey = RsaPemCredential.ImportPublicKey(publicKeyPem, nameof(publicKeyPem));
-
-        try
-        {
-            return _publicKeyServiceFactory.CreatePublicKeyService()
-                .EncryptOaep(dataKey, publicKey, oaepHash);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException(
-                $"The RSA public key cannot wrap a {DataEncryptionDefaults.DataKeySizeBytes}-byte data key under OAEP-{oaepHash}. The modulus must be at least 2*hLen + 34 bytes (RFC 8017 §7.1.1): 98 for SHA-256, 130 for SHA-384, 162 for SHA-512.",
-                nameof(publicKeyPem),
-                exception);
-        }
-    }
-
-    /// <summary>
-    /// Recovers the data key from the header's wrapped key with the OAEP hash the header names,
-    /// translating an unwrap failure and rejecting anything that is not a 32-byte key.
-    /// </summary>
-    /// <param name="wrappedKey">The wrapped key read from the header.</param>
-    /// <param name="privateKeyPem">The recipient's private key, PEM-encoded.</param>
-    /// <param name="oaepHash">The OAEP padding hash read from header offset 5.</param>
-    /// <param name="keyPassword">The passphrase protecting <paramref name="privateKeyPem"/>, or <see langword="null"/>.</param>
-    /// <returns>The 32-byte data key.</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>Every OAEP failure becomes a decryption error, including an undecryptable private-key PEM.</b>
-    /// Enigma.Core reports a wrong private key, a wrongly-passworded PEM, an encrypted PEM with no
-    /// passphrase and a container whose OAEP-hash byte was edited as the <i>same</i>
-    /// <see cref="CryptographicException"/>. The import and the unwrap are separate calls since
-    /// Enigma.Core 2.0.0, so the passphrase could now be told apart, but <c>docs/format.md</c> §9 promises
-    /// one exception for all four and callers rely on it. They are therefore all wrapped, with the original
-    /// kept as <see cref="Exception.InnerException"/> — which is where the specific cause remains readable.
-    /// A PEM that cannot be <i>parsed</i> at all is an <see cref="ArgumentException"/> instead — see
-    /// <see cref="RsaPemCredential"/>.
-    /// </para>
-    /// <para>
-    /// The length check guards the one thing OAEP does not: a hostile sender holding the recipient's
-    /// public key can wrap any number of bytes, and a short "data key" would otherwise reach the block
-    /// cipher and surface as an unwrapped Enigma.Core exception. Key confirmation is no defence here —
-    /// whoever chose the key material can compute a matching tag.
-    /// </para>
-    /// </remarks>
-    private byte[] UnwrapDataKey(
-        byte[] wrappedKey,
-        string privateKeyPem,
-        RsaOaepHash oaepHash,
-        char[]? keyPassword)
-    {
-        byte[] dataKey;
-        try
-        {
-            RsaKey privateKey = RsaPemCredential.ImportPrivateKey(
-                privateKeyPem, keyPassword, nameof(privateKeyPem));
-
-            dataKey = _publicKeyServiceFactory.CreatePublicKeyService()
-                .DecryptOaep(wrappedKey, privateKey, oaepHash);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new DataDecryptionException(
-                "The RSA private key does not open this container: the wrapped data key could not be recovered. The key may not match the container, an encrypted private-key PEM may have been supplied with the wrong passphrase, or the container's OAEP-hash byte may have been edited.",
-                exception);
-        }
-
-        if (dataKey.Length != DataEncryptionDefaults.DataKeySizeBytes)
-        {
-            CryptoHelpers.Clear(dataKey);
-
-            throw new DataEncryptionFormatException(
-                $"The container's wrapped key holds {dataKey.Length} bytes; a method 0x03 container must wrap a {DataEncryptionDefaults.DataKeySizeBytes}-byte data key.");
-        }
-
-        return dataKey;
     }
 }
