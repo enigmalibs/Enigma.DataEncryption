@@ -1,6 +1,6 @@
 # FEATURE-E4D7 — Icon for the NuGet package
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-e4d7-package-icon`
 **Run:** feature/2026-12-30-net10-core3-review-release

@@ -18,6 +18,7 @@
     <Description>Stream-based authenticated encryption for .NET, built on Enigma.Core. Encrypts data and streams into a self-describing binary container whose header is authenticated as AEAD associated data and carries a key-confirmation tag for fast, uniform wrong-credential detection. Key establishment by PBKDF2 or Argon2id password derivation, RSAES-OAEP key transport under a selectable padding hash (SHA-256/384/512), post-quantum ML-KEM (512/768/1024) key encapsulation, or a true RSA + ML-KEM hybrid that combines a secret transported under each primitive so the container survives a break of either one; payloads encrypted with AES-256, Twofish-256, Serpent-256 or Camellia-256 in GCM. Every operation is async with optional progress reporting and cancellation, headers can be inspected without decrypting, and one registration call wires the services into Microsoft.Extensions.DependencyInjection.</Description>
     <PackageTags>enigma encryption decryption cryptography stream aes gcm twofish serpent camellia rsa oaep ml-kem post-quantum hybrid pqc pbkdf2 argon2 dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>enigma-data-encryption-128.png</PackageIcon>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
     <RepositoryUrl>https://github.com/enigmalibs/Enigma.DataEncryption</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -26,11 +27,12 @@
          the closing sentence — it is what points a nuget.org reader at the full notes. -->
     <PackageReleaseNotes>A dependency release. Built on Enigma.Core 1.1.0, which raises the BouncyCastle.Cryptography floor to 2.7.0 — consumers pinned to 2.6.x must upgrade. No public API was added, removed or changed, and the target frameworks are unchanged (netstandard2.0, net8.0, net10.0). The container format is untouched: format version 0x10, every header shape identical, so every container written by 1.0.0 decrypts unchanged — verified against the 24 containers committed as 1.0.0-era test fixtures. One behaviour changed with the upgrade: a PEM whose Base64 is invalid now raises ArgumentException naming the offending parameter, where 1.0.0 raised a bare FormatException, which is preserved as a nested inner exception. The documented contract is unchanged — docs/format.md §9 always permitted either type — so this is not a breaking change, but code catching FormatException alone should be widened. Microsoft.Extensions.DependencyInjection.Abstractions is deliberately held at 9.0.18. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
   </PropertyGroup>
-  <!-- PackageReadmeFile / PackageLicenseFile name the files; this is what actually puts them in
-       the package. Both live at the repository root, two levels above this project. -->
+  <!-- PackageReadmeFile / PackageLicenseFile / PackageIcon name the files; this is what actually puts
+       them in the package. Paths are relative to this project, two levels below the repository root. -->
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\packaging\icon\enigma-data-encryption-128.png" Pack="true" PackagePath="\" />
   </ItemGroup>
   <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors are deliberately absent:
        they come from Directory.Build.props and must never be repeated per-project. No Version

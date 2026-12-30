@@ -181,6 +181,7 @@ README.md                            Packed nuget.org landing page (FEATURE-07DA
 RELEASENOTES.md                      First-release notes; the single release-notes source (no CHANGELOG.md)
 packaging/                           pack.sh / pack.ps1 / pack.bat — clean the repository and pack into artifacts/
                                      (they run `git clean -dxf`: never run them with uncommitted new files)
+packaging/icon/                      The package icon, a copy of the 128 px file of the Branding folder
 SECURITY.md                          Security policy — GitHub private vulnerability reporting, no email address
 LICENSE.md                           MIT; named by PackageLicenseFile and packed
 src/Enigma.DataEncryption/           The library
@@ -303,9 +304,9 @@ this; the constraint is also recorded as a comment in `Directory.Packages.props`
   Two constraints the guides depend on: they are **repo-only and never packed**, so their relative links
   (including `../format.md`) are correct as written and must not become absolute URLs — and the packed
   root `README.md` must therefore point at them in prose, with no clickable `docs/…` link.
-- **Packaging metadata.** All 12 NuGet properties are now present in the library csproj
-  (`FEATURE-07DA` PHASE01), together with the `None` `ItemGroup` that packs `README.md` and
-  `LICENSE.md`. Two omissions there are deliberate, not oversights: **`GeneratePackageOnBuild` is
+- **Packaging metadata.** All 12 NuGet properties, plus `PackageIcon`, are present in the library csproj
+  (`FEATURE-07DA` PHASE01), together with the `None` `ItemGroup` that packs `README.md`,
+  `LICENSE.md` and the icon (`packaging/icon/`, `FEATURE-E4D7`). Two omissions there are deliberate, not oversights: **`GeneratePackageOnBuild` is
   off** (the package is packed explicitly by the release step, never on every local build) and **no
   symbol properties** are set, so a release ships exactly one file, the `.nupkg`. `PackageReleaseNotes`
   now mirrors the top of `RELEASENOTES.md` (PHASE03) and ends `See RELEASENOTES.md for the full details.`

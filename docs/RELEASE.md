@@ -71,8 +71,8 @@ anything git does not track first, because it is deleted. It then runs `dotnet p
 
 This writes `./artifacts/Enigma.DataEncryption.X.Y.Z.nupkg` — and nothing else; a `.snupkg` beside it means the
 symbol opt-in crept back into the csproj. Confirm the version in the filename matches the tag, and
-(optionally) inspect the package contents — it should bundle `README.md` and `LICENSE.md` and declare the
-expected dependency floors:
+(optionally) inspect the package contents — it should bundle `README.md`, `LICENSE.md` and the icon
+(`enigma-data-encryption-128.png`), and declare the expected dependency floors:
 
 | Target framework | Expected dependencies |
 |---|---|

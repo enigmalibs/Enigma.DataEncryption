@@ -35,7 +35,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | FEATURE-8706 | Drop the net8.0 target framework                   | DONE      | docs/plan/FEATURE-8706.md |
 | FEATURE-9C06 | Upgrade to Enigma.Core 3.0.1                       | DONE      | docs/plan/FEATURE-9C06.md |
 | FEATURE-CC90 | NuGet packaging scripts                            | DONE      | docs/plan/FEATURE-CC90.md |
-| FEATURE-E4D7 | Icon for the NuGet package                         | TODO      | docs/plan/FEATURE-E4D7.md |
+| FEATURE-E4D7 | Icon for the NuGet package                         | DONE      | docs/plan/FEATURE-E4D7.md |
 | FEATURE-CC7F | Full solution review & fix planning                | TODO      | docs/plan/FEATURE-CC7F.md |
 
 > `FEATURE-136E` abandoned — the predecessor-file migration need never materialized; no replacement item (format versions `0x01`–`0x0F` stay reserved).
