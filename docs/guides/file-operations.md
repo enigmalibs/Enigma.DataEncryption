@@ -54,8 +54,9 @@ Every one of the fourteen shares these, and all three are load-bearing rather th
 
 3. **On any failure — including cancellation — the partial output file is deleted** before the exception
    propagates. A failed decrypt therefore never leaves a truncated plaintext on disk, and a wrong password
-   leaves nothing behind. The delete is best-effort: if it fails (a locked or read-only file), that
-   failure is swallowed rather than allowed to mask the original exception.
+   leaves nothing behind. The delete is best-effort: if it fails, that failure is swallowed rather than
+   allowed to mask the original exception. **Only a file the call has opened is deleted**: an output that
+   cannot be opened, because it is read-only or in use, is left exactly as it was.
 
 Two consequences of how that cleanup is implemented are worth knowing:
 
@@ -67,8 +68,12 @@ Two consequences of how that cleanup is implemented are worth knowing:
   still holds open fails on Windows. The ordering is what makes the cleanup actually work rather than
   merely be attempted.
 
-A failure *opening the input* — a missing file, say — happens before any output exists, and is the one case
-that deletes nothing.
+A failure *opening* either file deletes nothing: a missing input, or an output that is read-only or in use.
+
+**You cannot encrypt or decrypt a file in place.** When `inputPath` and `outputPath` name the same path, the
+call throws `ArgumentException` on `outputPath` and touches nothing. When one is a link to the other, opening
+the output fails with an `IOException`, and the file is left as it was. Write to a second path, then replace
+the original yourself.
 
 ## Key types
 
@@ -355,7 +360,8 @@ finally
 }
 ```
 
-In every case but the first, `secret.txt` has already been deleted by the time the exception reaches you.
+After the second and third, `secret.txt` has already been deleted by the time the exception reaches you. An
+`IOException` leaves it alone when it says the file could not be opened.
 `FileNotFoundException` derives from `IOException`, so order those catch clauses most-specific first as
 above.
 
@@ -367,7 +373,7 @@ above.
 - **Deleting the partial output is best-effort.** If the delete itself fails, the original exception is
   what propagates — replacing it with "could not delete the partial output" would hide the real failure.
   Only `IOException` and `UnauthorizedAccessException` from the delete are swallowed.
-- **A bad argument touches nothing on disk.** Null or empty paths, an empty password, an undefined
+- **A bad argument touches nothing on disk.** Null, empty or identical paths, an empty password, an undefined
   `Cipher` or a non-positive cost parameter all throw before either file is opened.
 - **Credential handling is identical to the stream API.** Caller-supplied arrays are never mutated and
   never cleared; `char[]` passwords are UTF-8-encoded into a temporary buffer the library clears itself.

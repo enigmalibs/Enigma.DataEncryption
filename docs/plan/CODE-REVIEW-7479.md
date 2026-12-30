@@ -1,6 +1,6 @@
 # CODE-REVIEW-7479 — [Critical] Wrappers delete unopened file
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7479-delete-unopened-output`
 **Run:** feature/2026-12-30-net10-core3-review-release

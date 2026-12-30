@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Core.Asymmetric.Pqc;
@@ -29,14 +30,16 @@ namespace Enigma.DataEncryption;
 ///     <b>On any failure — including cancellation — the partial output file is deleted</b> before the
 ///     exception propagates. A failed decrypt therefore never leaves a truncated plaintext on disk.
 ///     The delete is best-effort: if it fails, that failure is swallowed rather than allowed to mask
-///     the original exception.
+///     the original exception. <b>Only a file this call has opened is deleted</b>: when the output
+///     cannot be opened, because it is read-only or in use, the existing file is left as it was.
 ///   </description></item>
 /// </list>
 /// <para>
 /// <b>Arguments are validated before either file is opened.</b> Since the output is opened
 /// <c>FileMode.Create</c>, validating afterwards would truncate an existing file only to delete it
 /// again — so a bad argument leaves the filesystem untouched, and the create-then-delete cycle is
-/// reserved for failures that genuinely required the attempt.
+/// reserved for failures that genuinely required the attempt. An <c>outputPath</c> that names the same
+/// path as <c>inputPath</c> is one of those bad arguments: no operation here works in place.
 /// </para>
 /// <para>
 /// These are extension methods on the service interfaces rather than members of the implementations,
@@ -71,7 +74,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="iterations"/> is not greater than zero.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
@@ -108,7 +111,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="iterations"/> is not greater than zero.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
@@ -144,7 +147,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid PBKDF2 container, or a field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong, or the payload fails authentication.</exception>
@@ -178,7 +181,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid PBKDF2 container, or a field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong, or the payload fails authentication.</exception>
@@ -219,7 +222,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="iterations"/>, <paramref name="memorySizeKb"/> or <paramref name="degreeOfParallelism"/> is not greater than zero.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
@@ -261,7 +264,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty, or <paramref name="cipher"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="iterations"/>, <paramref name="memorySizeKb"/> or <paramref name="degreeOfParallelism"/> is not greater than zero.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
@@ -300,7 +303,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid Argon2 container, or a cost field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong, or the payload fails authentication.</exception>
@@ -334,7 +337,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="password"/> is empty.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="password"/> is empty.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid Argon2 container, or a cost field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The password is wrong, or the payload fails authentication.</exception>
@@ -373,7 +376,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="publicKeyPem"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="publicKeyPem"/> is empty, not a readable RSA public-key PEM, or too small to wrap a 32-byte data key under <paramref name="oaepHash"/>; or <paramref name="cipher"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="publicKeyPem"/> is empty, not a readable RSA public-key PEM, or too small to wrap a 32-byte data key under <paramref name="oaepHash"/>; or <paramref name="cipher"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="oaepHash"/> is SHA-1, which this format does not accept, or is not a defined value.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
@@ -410,7 +413,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="privateKeyPem"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="privateKeyPem"/> is empty or not a readable RSA private-key PEM.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="privateKeyPem"/> is empty or not a readable RSA private-key PEM.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid RSA container, its OAEP-hash byte is undefined or the reserved SHA-1 value, or the wrapped-key length is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The private key does not match the container, or the payload fails authentication.</exception>
@@ -450,7 +453,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="cancellationToken">Optional token to cancel the operation.</param>
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="publicKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="publicKey"/> is empty or the wrong length for <paramref name="parameterSet"/>, or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="publicKey"/> is empty or the wrong length for <paramref name="parameterSet"/>, or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
     public static Task EncryptFileAsync(
@@ -486,7 +489,7 @@ public static class DataEncryptionFileExtensions
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <remarks>The parameter set is read from the container's header, so it is not a parameter here.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/> or <paramref name="privateKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or <paramref name="privateKey"/> is empty or the wrong length for the header's parameter set.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or <paramref name="privateKey"/> is empty or the wrong length for the header's parameter set.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid ML-KEM container, its parameter-set byte is undefined, or the encapsulation length is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">The private key does not match the container, or the payload fails authentication.</exception>
@@ -527,7 +530,7 @@ public static class DataEncryptionFileExtensions
     /// <returns>A task representing the asynchronous encryption.</returns>
     /// <remarks>Both credentials are required — see <see cref="IHybridDataEncryptionService"/>.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or a key is empty or unusable, or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or a key is empty or unusable, or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled; the partial output file has been deleted.</exception>
     public static Task EncryptFileAsync(
@@ -568,7 +571,7 @@ public static class DataEncryptionFileExtensions
     /// <returns>A task representing the asynchronous decryption.</returns>
     /// <remarks>The parameter set is read from the container's header, so it is not a parameter here.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="service"/>, <paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="rsaPrivateKeyPem"/> or <paramref name="mlKemPrivateKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A path is empty, or a key is empty or unparseable.</exception>
+    /// <exception cref="ArgumentException">A path is empty, both paths are the same, or a key is empty or unparseable.</exception>
     /// <exception cref="IOException">A file could not be opened, read or written.</exception>
     /// <exception cref="DataEncryptionFormatException">The file is not a valid hybrid container, its parameter-set byte is undefined, or a length field is out of bounds.</exception>
     /// <exception cref="DataDecryptionException">Either private key does not match the container, or the payload fails authentication.</exception>
@@ -601,8 +604,8 @@ public static class DataEncryptionFileExtensions
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Opens both files, runs <paramref name="operation"/> over them, and deletes the output on any
-    /// failure.
+    /// Opens both files, runs <paramref name="operation"/> over them, and deletes the output if the
+    /// operation fails.
     /// </summary>
     /// <param name="inputPath">The file to read.</param>
     /// <param name="outputPath">The file to write, create-or-overwrite.</param>
@@ -610,13 +613,16 @@ public static class DataEncryptionFileExtensions
     /// <returns>A task representing the operation.</returns>
     /// <remarks>
     /// <para>
-    /// The output handle lives in a nested scope <b>inside</b> the <c>try</c>, so it is flushed and closed
-    /// before the <c>catch</c> runs. Deleting a file this process still holds open fails on Windows, so the
-    /// ordering is what makes the cleanup actually work rather than merely be attempted.
+    /// <b>Both files are opened outside the <c>try</c>, so a failure to open either deletes nothing.</b>
+    /// Until the output is open, the file at <paramref name="outputPath"/> is the caller's and not this
+    /// call's: it may be read-only, in use, or the input itself reached through a link, and deleting it
+    /// would destroy data this call never wrote.
     /// </para>
     /// <para>
-    /// A failure opening the input happens outside the <c>try</c>, where there is no output file to clean
-    /// up yet — the one case that must not delete anything.
+    /// The <c>using</c> block that closes the output lies <b>inside</b> the <c>try</c>, so the file is
+    /// flushed and closed before the <c>catch</c> runs. Deleting a file this process still holds open fails
+    /// on Windows, so the ordering is what makes the cleanup actually work rather than merely be attempted.
+    /// It also means a failure to flush the last bytes is cleaned up like any other.
     /// </para>
     /// </remarks>
     private static async Task RunAsync(
@@ -627,11 +633,12 @@ public static class DataEncryptionFileExtensions
         using FileStream input = new(
             inputPath, FileMode.Open, FileAccess.Read, FileShare.Read, FileBufferSize, useAsync: true);
 
+        FileStream output = new(
+            outputPath, FileMode.Create, FileAccess.Write, FileShare.None, FileBufferSize, useAsync: true);
+
         try
         {
-            using (FileStream output = new(
-                       outputPath, FileMode.Create, FileAccess.Write, FileShare.None, FileBufferSize,
-                       useAsync: true))
+            using (output)
             {
                 await operation(input, output).ConfigureAwait(false);
             }
@@ -667,7 +674,7 @@ public static class DataEncryptionFileExtensions
     /// <param name="inputPath">The caller's input path.</param>
     /// <param name="outputPath">The caller's output path.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">Either path is empty.</exception>
+    /// <exception cref="ArgumentException">Either path is empty, or both name the same path.</exception>
     private static void ValidateTarget(object service, string inputPath, string outputPath)
     {
         if (service is null) throw new ArgumentNullException(nameof(service));
@@ -683,7 +690,30 @@ public static class DataEncryptionFileExtensions
         {
             throw new ArgumentException("The output path must not be empty.", nameof(outputPath));
         }
+
+        if (IsSamePath(inputPath, outputPath))
+        {
+            throw new ArgumentException(
+                "The output path must differ from the input path: a file cannot be encrypted or decrypted in place.",
+                nameof(outputPath));
+        }
     }
+
+    /// <summary>Compares two paths once both are absolute and normalised.</summary>
+    /// <param name="first">The first path.</param>
+    /// <param name="second">The second path.</param>
+    /// <returns><see langword="true"/> when both name the same path.</returns>
+    /// <remarks>
+    /// This compares names, so it cannot see that a link leads to the other file. That case is caught when
+    /// the output is opened: it asks for exclusive access to a file the input already holds open.
+    /// </remarks>
+    private static bool IsSamePath(string first, string second) =>
+        string.Equals(
+            Path.GetFullPath(first),
+            Path.GetFullPath(second),
+            RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal);
 
     /// <summary>Validates a PEM-encoded key, matching <see cref="RsaDataEncryptionService"/>'s own check.</summary>
     /// <param name="pem">The caller's PEM string.</param>

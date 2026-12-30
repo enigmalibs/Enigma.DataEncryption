@@ -912,7 +912,7 @@ public sealed class DataEncryptionFileExtensionsTests
 
     /// <summary>All fourteen wrappers, parameterised by the two paths.</summary>
     /// <returns>One thunk per wrapper.</returns>
-    private static IEnumerable<Func<string, string, Task>> PathInvocations()
+    internal static IEnumerable<Func<string, string, Task>> PathInvocations()
     {
         IPbkdf2DataEncryptionService pbkdf2 = new Pbkdf2DataEncryptionService();
         IArgon2DataEncryptionService argon2 = new Argon2DataEncryptionService();

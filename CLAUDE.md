@@ -60,10 +60,12 @@ asserts their equality, where it once asserted a one-byte difference), and the h
 extensions, `AddEnigmaDataEncryption()` and `RandomSource` are real. The suite is ~14,136 tests on
 `net10.0`, with the library at ~98% line / ~92% branch coverage.
 
-Two behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
+Three behaviours worth knowing before you touch the file-path extensions: **arguments are validated before
 either file is opened** (the output is `FileMode.Create`, so validating later would truncate a caller's
-existing file only to delete it again), and **the output handle is closed before the cleanup delete runs**
-(deleting a file the process still holds open fails on Windows). Both are asserted; neither is incidental.
+existing file only to delete it again), **the output handle is closed before the cleanup delete runs**
+(deleting a file the process still holds open fails on Windows), and **the cleanup deletes only an output this
+call has opened**. Until `CODE-REVIEW-7479` it did not, and encrypting a file onto itself deleted the only copy.
+All three are asserted; none is incidental.
 
 One thing PHASE03 settled that matters beyond it: **Enigma.Core reports a wrong RSA private key and an
 undecryptable private-key PEM identically**, so `docs/format.md` §9 now wraps both as
@@ -232,7 +234,7 @@ docs/RELEASE.md                      Release runbook (FEATURE-07DA PHASE04) — 
 docs/roadmap.md                      Work-item registry
 docs/plan/                           Per-item plans
 docs/done/                           Per-dev completion records
-docs/review/                         Audit findings reports — does not exist yet; created by FEATURE-F612 (repo-only, not packed)
+docs/review/                         Code-review reports, Markdown + HTML (repo-only, not packed); FEATURE-F612 adds its audit report here
 ```
 
 Note the folders under `src/` are **organisational only** — every public type lives in the flat
