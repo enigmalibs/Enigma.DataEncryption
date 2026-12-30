@@ -522,6 +522,11 @@ iterations or 64 MiB of Argon2id memory per attempt.
    them. A wrong ML-KEM key still *produces* a secret (implicit rejection), and a wrong secret is still
    key material.
 
+**The plaintext is not verified until step 6 has finished.** The GCM tag is the last field of the container, so
+a reader that streams writes plaintext before it can check it. A reader must report the failure, and its
+caller must discard what was written. This library's file-path methods delete the output file; with the stream
+methods, that is up to the caller.
+
 Decryption **does not require a seekable input stream**: the header is read forward, once, and the
 payload is streamed from wherever the header ended.
 

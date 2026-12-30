@@ -388,6 +388,10 @@ methods in [File operations](file-operations.md), which delete the partial outpu
 
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **This gives confidentiality, not authenticity.** Anyone with the recipient's public key can produce a
   valid container, so a successful decrypt proves the container was made for you — not who made it. Sign
   separately if you need sender authentication.

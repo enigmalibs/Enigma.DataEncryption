@@ -338,6 +338,10 @@ A `Progress<int>` created on the user-interface thread still reports there.
 
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **Prefer Argon2id.** PBKDF2 is here for interoperability and for environments where 64 MiB of
   derivation memory is not available. At equal wall-clock cost, Argon2id is the harder target.
 - **Argon2 memory is recorded in kibibytes**, not as a power-of-two exponent. Readers of

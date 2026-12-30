@@ -342,6 +342,10 @@ Cancellation surfaces as `OperationCanceledException`.
 
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **Use this method when the data outlives the primitives.** If a container might still need to be
   confidential after a quantum computer exists, or after a lattice break is published, one primitive is a
   bet and two are not. If neither concern applies, [RSA](rsa.md) or [ML-KEM](ml-kem.md) alone is smaller and

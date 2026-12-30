@@ -117,7 +117,10 @@ public interface IPbkdf2DataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="password">
     /// The password bytes, used as supplied. The array is neither mutated nor cleared: the caller
     /// owns both its encoding and its lifetime.
@@ -136,6 +139,13 @@ public interface IPbkdf2DataEncryptionService
     /// Neither stream is disposed, and both are left wherever the operation ended. The data key and
     /// the key-confirmation key derived internally are cleared before returning; the caller-supplied
     /// <paramref name="password"/> is not.
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
@@ -159,7 +169,10 @@ public interface IPbkdf2DataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="password">
     /// The password characters. They are UTF-8-encoded into a temporary buffer which is cleared
     /// before returning; the caller's own array is neither mutated nor cleared.
@@ -178,6 +191,13 @@ public interface IPbkdf2DataEncryptionService
     /// Neither stream is disposed, and both are left wherever the operation ended. The data key and
     /// the key-confirmation key derived internally are cleared before returning; the caller-supplied
     /// <paramref name="password"/> is not.
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>

@@ -52,9 +52,14 @@ cryptographic primitive; BouncyCastle backs Enigma.Core but never appears on thi
 
 Every operation is `async` and takes an optional `IProgress<int>` reporting payload bytes processed, plus a
 `CancellationToken`. The streams are read and written asynchronously; deriving a key from a password is
-computation and runs on the calling thread, so a desktop application should start the call with `Task.Run`. Nothing is buffered whole: encrypting a multi-gigabyte file costs the same memory as
-encrypting a short string. All six services are stateless and safe for concurrent use, so one instance can
-be shared across an application.
+computation and runs on the calling thread, so a desktop application should start the call with `Task.Run`.
+Nothing is buffered whole: encrypting a multi-gigabyte file costs the same memory as encrypting a short
+string. All six services are stateless and safe for concurrent use, so one instance can be shared across an
+application.
+
+**Use decrypted data only after the task has completed.** Because nothing is buffered, plaintext reaches your
+stream before the end of the container has been authenticated. If decryption fails, discard what was written;
+the file-path helpers do that for you.
 
 ## Installation
 

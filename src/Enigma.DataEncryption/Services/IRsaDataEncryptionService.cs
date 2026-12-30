@@ -95,7 +95,10 @@ public interface IRsaDataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="privateKeyPem">
     /// The recipient's RSA private key, PEM-encoded. May be an encrypted private-key PEM, in which
     /// case <paramref name="keyPassword"/> is required.
@@ -125,6 +128,13 @@ public interface IRsaDataEncryptionService
     /// <b>There is no hash parameter.</b> The OAEP hash is read from the container's header, so a reader
     /// cannot be pointed at the wrong one — and an edited hash byte simply names a hash the wrap did not
     /// use, which surfaces as the unwrap failure it is.
+    /// </para>
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="privateKeyPem"/> is <see langword="null"/>.</exception>
