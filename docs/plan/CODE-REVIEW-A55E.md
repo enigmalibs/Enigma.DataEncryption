@@ -1,6 +1,6 @@
 # CODE-REVIEW-A55E — [Medium] Test stack on xUnit 4
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a55e-xunit-4`
 **Run:** feature/2026-12-30-net10-core3-review-release

@@ -43,7 +43,7 @@ Status vocabulary: `TODO`, `IN PROGRESS`, `DONE`, `ABANDONED`.
 | CODE-REVIEW-CBED | [Medium] Duplicated key transport                  | DONE      | docs/plan/CODE-REVIEW-CBED.md |
 | CODE-REVIEW-32ED | [Medium] Document blocking derivation              | DONE      | docs/plan/CODE-REVIEW-32ED.md |
 | CODE-REVIEW-9038 | [Medium] Sweeps accept silent success              | DONE      | docs/plan/CODE-REVIEW-9038.md |
-| CODE-REVIEW-A55E | [Medium] Test stack on xUnit 4                     | TODO      | docs/plan/CODE-REVIEW-A55E.md |
+| CODE-REVIEW-A55E | [Medium] Test stack on xUnit 4                     | DONE      | docs/plan/CODE-REVIEW-A55E.md |
 | CODE-REVIEW-3389 | [Medium] Unverified plaintext warning              | TODO      | docs/plan/CODE-REVIEW-3389.md |
 | CODE-REVIEW-1E70 | [Low] Duplicated argument guards                   | TODO      | docs/plan/CODE-REVIEW-1E70.md |
 | CODE-REVIEW-D87F | [Low] Late errors in char[] overloads              | TODO      | docs/plan/CODE-REVIEW-D87F.md |

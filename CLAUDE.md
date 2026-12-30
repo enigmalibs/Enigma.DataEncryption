@@ -259,7 +259,7 @@ no UI or CLI project, now or ever.
   **netstandard2.0 only** — referencing `System.Buffers` on net10.0 raises NU1510 and fails the
   zero-warnings build. PolySharp is what makes `init`/`required` members and the nullable-analysis
   attributes available on netstandard2.0.
-- **Test-only:** `xunit.v3`, `coverlet.collector`, and **Microsoft.Extensions.DependencyInjection
+- **Test-only:** `xunit.v3`, `Microsoft.Testing.Extensions.CodeCoverage`, and **Microsoft.Extensions.DependencyInjection
   9.0.18** — the concrete container, needed to build a real `ServiceProvider` in the DI tests. The
   library depends on the *Abstractions* alone; this reference must never migrate into it.
 - All versions are managed centrally in `Directory.Packages.props` — never put `Version=` on a
@@ -280,17 +280,18 @@ dotnet test --solution Enigma.DataEncryption.slnx -c Release
 
 Note the `--solution` flag: on the .NET 10 SDK in MTP mode, `dotnet test <Solution>.slnx` is rejected.
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk` and
-**no** `xunit.runner.visualstudio` — both break the Microsoft Testing Platform.
+Tests are **MTP-native**: `xunit.v3` 4.x + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk`, **no** `xunit.runner.visualstudio` and **no** `coverlet.collector`: those three are
+VSTest packages, and the first two break the Microsoft Testing Platform. For a coverage report:
 
-**The test host is pinned to MTP *v1*, and one package must not be bumped past it.** `xunit.v3` 3.2.2
-ships `xunit.v3.core.mtp-v1` and pulls `Microsoft.Testing.Platform.MSBuild` 1.9.1, so
-`Microsoft.Testing.Extensions.CodeCoverage` is capped at the **18.0.x** line (18.0.6) — 18.1.0 and later
-depend on `Microsoft.Testing.Platform` 2.x. The pairing fails in a way that is easy to misread as success:
-the solution **builds clean with zero warnings**, then the test host dies at startup with
-`TypeLoadException: … 'IDataConsumer' …` and **zero tests run**. `FEATURE-4A67` PHASE01 hit
-this; the constraint is also recorded as a comment in `Directory.Packages.props`. Lifting it needs
-`xunit.v3` 4.x, which is prerelease as of 2026-08-01 — the two move together.
+```bash
+dotnet test --solution Enigma.DataEncryption.slnx -c Release -- --coverage --coverage-output-format cobertura
+```
+
+**The two test packages must agree on the major version of the Microsoft Testing Platform** (2.x since
+`CODE-REVIEW-A55E`). A mismatch is easy to misread as success: the solution **builds clean with zero warnings**,
+then the test host dies at startup with a `TypeLoadException` and **zero tests run**. After changing either
+package, check the number of tests that ran, not only the exit code of the build.
 
 ## Conventions
 
