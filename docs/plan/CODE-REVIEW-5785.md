@@ -1,6 +1,6 @@
 # CODE-REVIEW-5785 — [Medium] Hybrid: unusable RSA key error
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5785-hybrid-small-rsa-key`
 **Run:** feature/2026-12-30-net10-core3-review-release

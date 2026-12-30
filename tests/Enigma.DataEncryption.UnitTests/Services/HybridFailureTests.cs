@@ -409,6 +409,29 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
     }
 
     /// <summary>
+    /// An RSA key whose modulus cannot hold a wrapped secret is the caller's unusable key, reported as
+    /// method <c>0x03</c> reports it (<c>docs/format.md</c> §9), and before a byte is written.
+    /// </summary>
+    [Fact]
+    public async Task ATooSmallRsaPublicKeyIsAnArgumentErrorAndWritesNothing()
+    {
+        // 64 bytes; OAEP-SHA-256 needs 98 for a 32-byte secret.
+        (string publicKeyPem, _) = RsaKeyPems.GenerateWeak(512);
+
+        using MemoryStream input = new(HybridTestData.Plaintext(64), writable: false);
+        using MemoryStream output = new();
+
+        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => HybridTestData.Service().EncryptAsync(
+                input, output, Cipher.Aes256Gcm, publicKeyPem, keys.MLKemPublicKey(Default), Default, null,
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("rsaPublicKeyPem", exception.ParamName);
+        Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
+        Assert.Equal(0, output.Length);
+    }
+
+    /// <summary>
     /// An unusable public key of either kind leaves the output stream untouched: both public-key operations
     /// precede the header, and therefore every write.
     /// </summary>

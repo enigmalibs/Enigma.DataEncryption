@@ -90,7 +90,7 @@ public interface IHybridDataEncryptionService
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/>, <paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is empty; <paramref name="rsaPublicKeyPem"/> is not a readable RSA public-key PEM; <paramref name="mlKemPublicKey"/> is malformed or the wrong length for <paramref name="parameterSet"/>; or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException"><paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is empty; <paramref name="rsaPublicKeyPem"/> is not a readable RSA public-key PEM or is too small to wrap a 32-byte secret; <paramref name="mlKemPublicKey"/> is malformed or the wrong length for <paramref name="parameterSet"/>; or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
     Task EncryptAsync(
         Stream input,

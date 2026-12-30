@@ -174,11 +174,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
             // data key; the ML-KEM half generates nothing, because encapsulation produces its secret.
             rsaSecret = _randomSource.GenerateRandomBytes(DataEncryptionDefaults.DataKeySizeBytes);
 
-            byte[] wrappedRsaSecret = _publicKeyServiceFactory.CreatePublicKeyService()
-                .EncryptOaep(
-                    rsaSecret,
-                    RsaPemCredential.ImportPublicKey(rsaPublicKeyPem, nameof(rsaPublicKeyPem)),
-                    RsaOaepHash.Sha256);
+            byte[] wrappedRsaSecret = WrapRsaSecret(rsaSecret, rsaPublicKeyPem);
 
             byte[] encapsulation;
             (encapsulation, kemSecret) = Encapsulate(mlKemPublicKey, parameterSet);
@@ -302,6 +298,36 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         finally
         {
             CryptoHelpers.Clear(rsaSecret, kemSecret, dataKey);
+        }
+    }
+
+    /// <summary>
+    /// Wraps the RSA half's secret with RSAES-OAEP-SHA256, translating a public key that is too small into
+    /// the argument error it is.
+    /// </summary>
+    /// <param name="rsaSecret">The 32-byte secret to transport.</param>
+    /// <param name="rsaPublicKeyPem">The recipient's RSA public key, PEM-encoded.</param>
+    /// <returns>The OAEP ciphertext, whose length becomes the header's <c>N</c>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="rsaPublicKeyPem"/> is not a readable RSA public-key PEM, or its modulus is too small.</exception>
+    /// <remarks>
+    /// The same translation <see cref="RsaDataEncryptionService"/> makes, as <c>docs/format.md</c> §9
+    /// prescribes for both methods. The hash is fixed here, so only a modulus below 98 bytes triggers it.
+    /// </remarks>
+    private byte[] WrapRsaSecret(byte[] rsaSecret, string rsaPublicKeyPem)
+    {
+        RsaKey rsaPublicKey = RsaPemCredential.ImportPublicKey(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
+
+        try
+        {
+            return _publicKeyServiceFactory.CreatePublicKeyService()
+                .EncryptOaep(rsaSecret, rsaPublicKey, RsaOaepHash.Sha256);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new ArgumentException(
+                $"The RSA public key cannot wrap a {DataEncryptionDefaults.DataKeySizeBytes}-byte secret under OAEP-SHA-256. The modulus must be at least 98 bytes (RFC 8017 §7.1.1).",
+                nameof(rsaPublicKeyPem),
+                exception);
         }
     }
 
