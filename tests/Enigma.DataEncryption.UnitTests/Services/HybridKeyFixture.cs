@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Enigma.Core.Asymmetric.Pqc;
-using Enigma.Core.Asymmetric.PublicKey;
 using Xunit;
 
 namespace Enigma.DataEncryption.UnitTests.Services;
@@ -39,13 +38,11 @@ public sealed class HybridKeyFixture
     /// <summary>Initializes the fixture, generating every key pair the hybrid suites share.</summary>
     public HybridKeyFixture()
     {
-        IPublicKeyService rsa = new PublicKeyServiceFactory().CreatePublicKeyService();
-
-        (RsaPublicKeyPem, RsaPrivateKeyPem) = rsa.GenerateRsaKeyPair(2048);
-        (RsaPublicKeyPem3072, RsaPrivateKeyPem3072) = rsa.GenerateRsaKeyPair(3072);
-        (UnrelatedRsaPublicKeyPem, UnrelatedRsaPrivateKeyPem) = rsa.GenerateRsaKeyPair(2048);
+        (RsaPublicKeyPem, RsaPrivateKeyPem) = RsaKeyPems.Generate();
+        (RsaPublicKeyPem3072, RsaPrivateKeyPem3072) = RsaKeyPems.Generate(3072);
+        (UnrelatedRsaPublicKeyPem, UnrelatedRsaPrivateKeyPem) = RsaKeyPems.Generate();
         (EncryptedPemRsaPublicKeyPem, EncryptedRsaPrivateKeyPem) =
-            rsa.GenerateRsaKeyPair(2048, PemPassphrase.ToCharArray());
+            RsaKeyPems.Generate(password: PemPassphrase.ToCharArray());
 
         IMLKemServiceFactory kemFactory = new MLKemServiceFactory();
         foreach (MLKemParameterSet parameterSet in AllParameterSets)

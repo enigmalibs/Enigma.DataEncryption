@@ -77,13 +77,19 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        RequirePositive(iterations, nameof(iterations), "The Argon2 iteration count");
-        RequirePositive(memorySizeKb, nameof(memorySizeKb), "The Argon2 memory size in KiB");
-        RequirePositive(degreeOfParallelism, nameof(degreeOfParallelism), "The Argon2 degree of parallelism");
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return EncryptCoreAsync(
             input, output, cipher, password, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken);
@@ -101,7 +107,20 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        // The same checks as the overload above, for the same reason: they must not wait for the task.
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
+        CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
+        CostParameters.ValidateArgon2(iterations, memorySizeKb, degreeOfParallelism);
 
         return EncryptWithEncodedPasswordAsync(
             input, output, cipher, password, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken);
@@ -116,8 +135,16 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptCoreAsync(input, output, password, limits, progress, cancellationToken);
@@ -132,6 +159,16 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptWithEncodedPasswordAsync(input, output, password, limits, progress, cancellationToken);
@@ -274,7 +311,7 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await EncryptAsync(
+            await EncryptCoreAsync(
                 input, output, cipher, passwordBytes, iterations, memorySizeKb, degreeOfParallelism, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -296,7 +333,7 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await DecryptAsync(input, output, passwordBytes, limits, progress, cancellationToken)
+            await DecryptCoreAsync(input, output, passwordBytes, limits, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -326,12 +363,4 @@ public sealed class Argon2DataEncryptionService : IArgon2DataEncryptionService
             keySizeBytes: DataEncryptionDefaults.DataKeySizeBytes,
             variant: Argon2Variant.Argon2id,
             version: Argon2Version.Version13);
-
-    private static void RequirePositive(int value, string paramName, string description)
-    {
-        if (value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(paramName, value, $"{description} must be greater than zero.");
-        }
-    }
 }

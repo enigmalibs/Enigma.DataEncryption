@@ -280,7 +280,11 @@ public sealed class HybridKeyCombinerTests
     private static byte[] Fill(byte value)
     {
         byte[] bytes = new byte[DataEncryptionDefaults.DataKeySizeBytes];
-        for (int i = 0; i < bytes.Length; i++) bytes[i] = value;
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = value;
+        }
+
         return bytes;
     }
 }

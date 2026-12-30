@@ -1,3 +1,5 @@
+using System;
+
 namespace Enigma.DataEncryption;
 
 /// <summary>
@@ -15,6 +17,10 @@ namespace Enigma.DataEncryption;
 /// what is <i>sensible</i>. Pass a customised instance to any <c>DecryptAsync</c> overload to tighten
 /// them; passing <see langword="null"/> uses <see cref="Default"/>.
 /// </para>
+/// <para>
+/// <b>A bound must be greater than zero.</b> Every field it applies to must be, so a bound of zero would reject
+/// every container, and is refused when it is set rather than discovered at the first decryption.
+/// </para>
 /// <para>See <c>docs/format.md</c> §8.</para>
 /// </remarks>
 public sealed class DataEncryptionLimits
@@ -28,33 +34,69 @@ public sealed class DataEncryptionLimits
     /// <summary>
     /// The largest PBKDF2 iteration count accepted from a header. Defaults to 10,000,000.
     /// </summary>
-    public int MaxPbkdf2Iterations { get; init; } = 10_000_000;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxPbkdf2Iterations
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxPbkdf2Iterations));
+    } = 10_000_000;
 
     /// <summary>
     /// The largest Argon2 iteration count (passes over memory) accepted from a header. Defaults to 64.
     /// </summary>
-    public int MaxArgon2Iterations { get; init; } = 64;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxArgon2Iterations
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxArgon2Iterations));
+    } = 64;
 
     /// <summary>
     /// The largest Argon2 memory cost, in kibibytes, accepted from a header. Defaults to 1,048,576
     /// KiB (1 GiB).
     /// </summary>
-    public int MaxArgon2MemorySizeKb { get; init; } = 1_048_576;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxArgon2MemorySizeKb
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxArgon2MemorySizeKb));
+    } = 1_048_576;
 
     /// <summary>
     /// The largest Argon2 degree of parallelism accepted from a header. Defaults to 64.
     /// </summary>
-    public int MaxArgon2DegreeOfParallelism { get; init; } = 64;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxArgon2DegreeOfParallelism
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxArgon2DegreeOfParallelism));
+    } = 64;
 
     /// <summary>
     /// The largest RSA wrapped-key length, in bytes, accepted from a header. Defaults to 4,096 —
     /// comfortably above the 512 bytes an RSA-4096 key produces.
     /// </summary>
-    public int MaxWrappedKeyLength { get; init; } = 4_096;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxWrappedKeyLength
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxWrappedKeyLength));
+    } = 4_096;
 
     /// <summary>
     /// The largest ML-KEM encapsulation length, in bytes, accepted from a header. Defaults to 4,096;
     /// the true maximum is 1,568 (ML-KEM-1024).
     /// </summary>
-    public int MaxEncapsulationLength { get; init; } = 4_096;
+    /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+    public int MaxEncapsulationLength
+    {
+        get;
+        init => field = RequirePositive(value, nameof(MaxEncapsulationLength));
+    } = 4_096;
+
+    private static int RequirePositive(int value, string propertyName) =>
+        value > 0
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                propertyName, value, "The bound must be greater than zero: no container could satisfy it.");
 }

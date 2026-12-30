@@ -53,7 +53,7 @@ public sealed class ServiceThreadSafetyTests
         ContainerMethodHarness harness = ContainerMethodHarness.For(kind);
         Cipher[] ciphers = ContainerMethodHarness.AllCiphers;
 
-        Task[] tasks = Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
+        Task[] tasks = [.. Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
         {
             byte[] plaintext = ContainerFixtures.Plaintext(64 + (index * 37));
             Cipher cipher = ciphers[index % ciphers.Length];
@@ -62,7 +62,7 @@ public sealed class ServiceThreadSafetyTests
             byte[] recovered = await harness.DecryptToBytesAsync(container);
 
             Assert.Equal(plaintext, recovered);
-        })).ToArray();
+        }))];
 
         await Task.WhenAll(tasks);
     }
@@ -84,11 +84,11 @@ public sealed class ServiceThreadSafetyTests
             pairs[index] = (plaintext, await harness.EncryptToBytesAsync(plaintext));
         }
 
-        Task[] tasks = pairs.Select(pair => Task.Run(async () =>
+        Task[] tasks = [.. pairs.Select(pair => Task.Run(async () =>
         {
             byte[] recovered = await harness.DecryptToBytesAsync(pair.Container);
             Assert.Equal(pair.Plaintext, recovered);
-        })).ToArray();
+        }))];
 
         await Task.WhenAll(tasks);
     }
@@ -106,7 +106,7 @@ public sealed class ServiceThreadSafetyTests
         byte[] plaintext = ContainerFixtures.Plaintext(512);
         byte[] container = await harness.EncryptToBytesAsync(plaintext);
 
-        Task[] tasks = Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
+        Task[] tasks = [.. Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
         {
             if (index % 2 == 0)
             {
@@ -117,7 +117,7 @@ public sealed class ServiceThreadSafetyTests
                 await Assert.ThrowsAsync<DataDecryptionException>(
                     () => harness.DecryptWithWrongCredentialToBytesAsync(container));
             }
-        })).ToArray();
+        }))];
 
         await Task.WhenAll(tasks);
     }
@@ -139,7 +139,7 @@ public sealed class ServiceThreadSafetyTests
             headers[i] = await FormatTestData.BuildHeaderAsync(shapes[i]);
         }
 
-        Task[] tasks = Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
+        Task[] tasks = [.. Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
         {
             int which = index % headers.Length;
             using MemoryStream input = new(headers[which], writable: false);
@@ -148,7 +148,7 @@ public sealed class ServiceThreadSafetyTests
 
             Assert.Equal(FormatTestData.MethodOf(shapes[which]), parsed.Method);
             Assert.Equal(FormatTestData.HeaderLengthOf(shapes[which]), parsed.HeaderLength);
-        })).ToArray();
+        }))];
 
         await Task.WhenAll(tasks);
     }
@@ -179,7 +179,7 @@ public sealed class ServiceThreadSafetyTests
 
         ConcurrentBag<EncryptionMethod> inspected = [];
 
-        Task[] tasks = Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
+        Task[] tasks = [.. Enumerable.Range(0, Concurrency).Select(index => Task.Run(async () =>
         {
             byte[] plaintext = ContainerFixtures.Plaintext(48 + (index * 13));
             byte[] container = (index % 5) switch
@@ -221,7 +221,7 @@ public sealed class ServiceThreadSafetyTests
 
             using MemoryStream headerInput = new(container, writable: false);
             inspected.Add((await inspector.ReadHeaderAsync(headerInput, null, token)).Method);
-        })).ToArray();
+        }))];
 
         await Task.WhenAll(tasks);
 

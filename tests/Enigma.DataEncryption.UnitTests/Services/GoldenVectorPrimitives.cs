@@ -25,14 +25,14 @@ namespace Enigma.DataEncryption.UnitTests.Services;
 internal static class GoldenVectorPrimitives
 {
     /// <summary>The 27-byte key-confirmation label of <c>docs/format.md</c> §6.</summary>
-    private static readonly byte[] Label = Encoding.ASCII.GetBytes("Enigma.DataEncryption/kc/v1");
+    private static readonly byte[] _label = Encoding.ASCII.GetBytes("Enigma.DataEncryption/kc/v1");
 
     /// <summary>The 35-byte RSA-branch label of the hybrid key combiner, <c>docs/format.md</c> §3.5.1.</summary>
-    private static readonly byte[] HybridRsaLabel =
+    private static readonly byte[] _hybridRsaLabel =
         Encoding.ASCII.GetBytes("Enigma.DataEncryption/hybrid/rsa/v1");
 
     /// <summary>The 37-byte ML-KEM-branch label of the hybrid key combiner, <c>docs/format.md</c> §3.5.1.</summary>
-    private static readonly byte[] HybridMLKemLabel =
+    private static readonly byte[] _hybridMLKemLabel =
         Encoding.ASCII.GetBytes("Enigma.DataEncryption/hybrid/mlkem/v1");
 
     /// <summary>Derives a PBKDF2-HMAC-SHA256 data key with the platform's implementation.</summary>
@@ -54,7 +54,7 @@ internal static class GoldenVectorPrimitives
     internal static byte[] KeyConfirmationTag(byte[] dataKey, byte[] headerBytesBeforeTag)
     {
         using HMACSHA256 derivation = new(dataKey);
-        byte[] confirmationKey = derivation.ComputeHash(Label);
+        byte[] confirmationKey = derivation.ComputeHash(_label);
 
         using HMACSHA256 mac = new(confirmationKey);
         return mac.ComputeHash(headerBytesBeforeTag)[..DataEncryptionDefaults.KeyConfirmationTagSizeBytes];
@@ -93,8 +93,8 @@ internal static class GoldenVectorPrimitives
         using HMACSHA256 rsaBranch = new(rsaSecret);
         using HMACSHA256 kemBranch = new(kemSecret);
 
-        byte[] left = rsaBranch.ComputeHash([.. HybridRsaLabel, .. transcript]);
-        byte[] right = kemBranch.ComputeHash([.. HybridMLKemLabel, .. transcript]);
+        byte[] left = rsaBranch.ComputeHash([.. _hybridRsaLabel, .. transcript]);
+        byte[] right = kemBranch.ComputeHash([.. _hybridMLKemLabel, .. transcript]);
 
         byte[] dataKey = new byte[DataEncryptionDefaults.DataKeySizeBytes];
         for (int i = 0; i < dataKey.Length; i++)

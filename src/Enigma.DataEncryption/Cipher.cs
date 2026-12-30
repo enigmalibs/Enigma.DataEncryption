@@ -6,10 +6,10 @@ namespace Enigma.DataEncryption;
 /// reader needs no out-of-band knowledge.
 /// </summary>
 /// <remarks>
-/// All four ciphers are equivalent 256-bit AEADs, so no value is a downgrade of another — this is the
-/// only algorithmic degree of freedom the format offers. Everything else (key size, nonce size, tag
-/// size, key-derivation function and its variant) is a fixed invariant of the format and is not
-/// header-selectable. See <c>docs/format.md</c> §2.4 and §4.
+/// All four ciphers are equivalent 256-bit AEADs, so no value is a downgrade of another. The cipher is the only
+/// algorithm that every method lets the caller choose: RSA adds its OAEP hash, and ML-KEM and the hybrid add
+/// their parameter set. Everything else (key size, nonce size, tag size, key-derivation function and its
+/// variant) is a fixed invariant of the format. See <c>docs/format.md</c> §2.4 and §4.
 /// </remarks>
 public enum Cipher : byte
 {

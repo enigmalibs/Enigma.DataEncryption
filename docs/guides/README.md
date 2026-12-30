@@ -11,8 +11,9 @@ key pair, `IHybridDataEncryptionService` for both key pairs together — and cal
 `DecryptAsync` on it with an input stream, an output stream and the credential. Each of the five derives,
 transports or combines a 32-byte data key, then encrypts the payload with a
 256-bit AEAD cipher in GCM mode, passing the **complete header as associated data** so any header edit is
-an authentication failure. Every service is stateless, thread-safe, fully asynchronous, and takes an
-optional `IProgress<int>` and `CancellationToken`.
+an authentication failure. Every service is stateless and thread-safe, reads and writes its streams
+asynchronously, and takes an optional `IProgress<int>` and `CancellationToken`. The key work itself runs on
+the calling thread: see [Keep a user interface responsive](password-based.md#keep-a-user-interface-responsive).
 
 Obtain a service either way: `new Argon2DataEncryptionService()` needs no container, or call
 `services.AddEnigmaDataEncryption()` once and inject the interfaces. All public types live in the flat

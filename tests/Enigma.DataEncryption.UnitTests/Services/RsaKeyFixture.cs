@@ -1,4 +1,3 @@
-using Enigma.Core.Asymmetric.PublicKey;
 using Xunit;
 
 namespace Enigma.DataEncryption.UnitTests.Services;
@@ -35,24 +34,22 @@ public sealed class RsaKeyFixture
     /// <summary>Initializes the fixture, generating every key pair the RSA suites share.</summary>
     public RsaKeyFixture()
     {
-        IPublicKeyService service = new PublicKeyServiceFactory().CreatePublicKeyService();
-
-        (PublicKeyPem, PrivateKeyPem) = service.GenerateRsaKeyPair(2048);
-        (PublicKeyPem3072, PrivateKeyPem3072) = service.GenerateRsaKeyPair(3072);
-        (PublicKeyPem4096, PrivateKeyPem4096) = service.GenerateRsaKeyPair(4096);
-        (UnrelatedPublicKeyPem, UnrelatedPrivateKeyPem) = service.GenerateRsaKeyPair(2048);
+        (PublicKeyPem, PrivateKeyPem) = RsaKeyPems.Generate();
+        (PublicKeyPem3072, PrivateKeyPem3072) = RsaKeyPems.Generate(3072);
+        (PublicKeyPem4096, PrivateKeyPem4096) = RsaKeyPems.Generate(4096);
+        (UnrelatedPublicKeyPem, UnrelatedPrivateKeyPem) = RsaKeyPems.Generate();
 
         // Too small for OAEP-SHA-384 (needs 130 bytes) and OAEP-SHA-512 (162), fine under SHA-256 (98).
-        (PublicKeyPem1024, PrivateKeyPem1024) = service.GenerateRsaKeyPair(1024);
+        (PublicKeyPem1024, PrivateKeyPem1024) = RsaKeyPems.GenerateWeak(1024);
 
         // Too small for every accepted hash, including the default — the gap that predates this feature.
-        (PublicKeyPem512, PrivateKeyPem512) = service.GenerateRsaKeyPair(512);
+        (PublicKeyPem512, PrivateKeyPem512) = RsaKeyPems.GenerateWeak(512);
 
-        // An encrypted private-key PEM in BouncyCastle's traditional OpenSSL envelope
-        // (RSA PRIVATE KEY + Proc-Type: 4,ENCRYPTED). The committed fixture is a PKCS#8
-        // ENCRYPTED PRIVATE KEY instead, so both flavours are exercised.
+        // An encrypted private-key PEM as Enigma.Core writes it since 2.0.0: PKCS#8, PBES2. Files written
+        // by 1.x use the traditional OpenSSL envelope instead; a committed fixture covers that one
+        // (RsaTestData.GoldenTraditionalEncryptedPrivateKeyPem).
         (EncryptedPemPublicKeyPem, EncryptedPrivateKeyPem) =
-            service.GenerateRsaKeyPair(2048, PemPassphrase.ToCharArray());
+            RsaKeyPems.Generate(password: PemPassphrase.ToCharArray());
     }
 
     /// <summary>A 2048-bit RSA public key, PEM-encoded.</summary>

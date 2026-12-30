@@ -516,7 +516,10 @@ public sealed class HeaderRoundTripTests
 
         public override int Read(byte[] buffer, int offset, int count)
         {
-            if (count == 0 || _position >= content.Length) return 0;
+            if (count == 0 || _position >= content.Length)
+            {
+                return 0;
+            }
 
             buffer[offset] = content[_position++];
             return 1;

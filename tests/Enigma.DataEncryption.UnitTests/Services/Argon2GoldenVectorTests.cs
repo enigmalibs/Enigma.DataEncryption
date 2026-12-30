@@ -47,7 +47,7 @@ public sealed class Argon2GoldenVectorTests
     /// <summary>
     /// The complete 122-byte AES-256-GCM container: 61-byte header, 45-byte ciphertext, 16-byte GCM tag.
     /// </summary>
-    private static readonly byte[] ExpectedAesContainer =
+    private static readonly byte[] _expectedAesContainer =
     [
         0xEC, 0xDE,                                     // magic
         0x02,                                           // method: Argon2
@@ -73,7 +73,7 @@ public sealed class Argon2GoldenVectorTests
     ];
 
     /// <summary>The same container under Twofish-256-GCM.</summary>
-    private static readonly byte[] ExpectedTwofishContainer =
+    private static readonly byte[] _expectedTwofishContainer =
     [
         0xEC, 0xDE,                                     // magic
         0x02,                                           // method: Argon2
@@ -99,7 +99,7 @@ public sealed class Argon2GoldenVectorTests
     ];
 
     /// <summary>The Argon2id data key the vectors' inputs derive to, per the OpenSSL command above.</summary>
-    private static readonly byte[] ExpectedDataKey =
+    private static readonly byte[] _expectedDataKey =
     [
         0x25, 0xD7, 0x85, 0x25, 0x58, 0x11, 0xC3, 0x72, 0x0A, 0xC6, 0x16, 0x68, 0xFD, 0x72, 0x7C, 0x08,
         0x23, 0x3F, 0x4F, 0x59, 0x50, 0xC5, 0xDB, 0xE4, 0x48, 0xD7, 0x10, 0x77, 0x7A, 0xCC, 0xAF, 0xFB,
@@ -109,11 +109,11 @@ public sealed class Argon2GoldenVectorTests
 
     [Fact]
     public async Task TheGoldenAesContainerIsReproducedByteForByte() =>
-        Assert.Equal(ExpectedAesContainer, await WriteGoldenContainerAsync(Cipher.Aes256Gcm));
+        Assert.Equal(_expectedAesContainer, await WriteGoldenContainerAsync(Cipher.Aes256Gcm));
 
     [Fact]
     public async Task TheGoldenTwofishContainerIsReproducedByteForByte() =>
-        Assert.Equal(ExpectedTwofishContainer, await WriteGoldenContainerAsync(Cipher.Twofish256Gcm));
+        Assert.Equal(_expectedTwofishContainer, await WriteGoldenContainerAsync(Cipher.Twofish256Gcm));
 
     /// <summary>
     /// The AES vector rebuilt from the OpenSSL-pinned data key plus the platform's HMAC and AES-GCM.
@@ -137,16 +137,16 @@ public sealed class Argon2GoldenVectorTests
         byte[] header =
         [
             .. headerBeforeTag,
-            .. GoldenVectorPrimitives.KeyConfirmationTag(ExpectedDataKey, headerBeforeTag),
+            .. GoldenVectorPrimitives.KeyConfirmationTag(_expectedDataKey, headerBeforeTag),
         ];
         byte[] container =
         [
             .. header,
             .. GoldenVectorPrimitives.AesGcmPayload(
-                ExpectedDataKey, FormatTestData.Nonce(), header, GoldenPlaintext()),
+                _expectedDataKey, FormatTestData.Nonce(), header, GoldenPlaintext()),
         ];
 
-        Assert.Equal(ExpectedAesContainer, container);
+        Assert.Equal(_expectedAesContainer, container);
     }
 
     /// <summary>
@@ -208,8 +208,8 @@ public sealed class Argon2GoldenVectorTests
     [Fact]
     public void TheCommittedFixturesAreTheGoldenContainers()
     {
-        Assert.Equal(ExpectedAesContainer, PasswordTestData.Fixture("argon2-aes.bin"));
-        Assert.Equal(ExpectedTwofishContainer, PasswordTestData.Fixture("argon2-twofish.bin"));
+        Assert.Equal(_expectedAesContainer, PasswordTestData.Fixture("argon2-aes.bin"));
+        Assert.Equal(_expectedTwofishContainer, PasswordTestData.Fixture("argon2-twofish.bin"));
     }
 
     [Fact]

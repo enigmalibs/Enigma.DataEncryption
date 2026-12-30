@@ -80,8 +80,8 @@ Microsoft.Extensions.DependencyInjection container (see [Dependency injection](d
 
 ### Generate a key pair
 
-Key generation belongs to Enigma.Core, not to this library — `IPublicKeyService.GenerateRsaKeyPair`
-returns both keys as PEM text, ready to pass straight in:
+Key generation belongs to Enigma.Core, not to this library — `IPublicKeyService.GenerateRsaKey` returns an
+`RsaKey` handle, and its two export methods write the PEM text this library takes:
 
 ```csharp
 using System;
@@ -89,8 +89,11 @@ using Enigma.Core.Asymmetric.PublicKey;
 
 IPublicKeyService publicKeys = new PublicKeyServiceFactory().CreatePublicKeyService();
 
-// keySizeBits defaults to 2048; 3072 or 4096 buy a larger margin at a slower keygen and unwrap.
-(string publicKeyPem, string privateKeyPem) = publicKeys.GenerateRsaKeyPair(3072);
+// keySizeBits defaults to 2048, the smallest size Enigma.Core generates; 3072 or 4096 buy a larger margin
+// at a slower keygen and unwrap.
+RsaKey key = publicKeys.GenerateRsaKey(3072);
+string publicKeyPem = key.ExportPublicKeyPem();
+string privateKeyPem = key.ExportPrivateKeyPem();
 
 Console.WriteLine(publicKeyPem);   // -----BEGIN PUBLIC KEY----- …
 Console.WriteLine(privateKeyPem);  // -----BEGIN PRIVATE KEY----- …
@@ -110,7 +113,9 @@ using Enigma.Core.Asymmetric.PublicKey;
 using Enigma.DataEncryption;
 
 IPublicKeyService publicKeys = new PublicKeyServiceFactory().CreatePublicKeyService();
-(string publicKeyPem, string privateKeyPem) = publicKeys.GenerateRsaKeyPair(2048);
+RsaKey key = publicKeys.GenerateRsaKey();
+string publicKeyPem = key.ExportPublicKeyPem();
+string privateKeyPem = key.ExportPrivateKeyPem();
 
 IRsaDataEncryptionService service = new RsaDataEncryptionService();
 
@@ -145,7 +150,9 @@ using Enigma.Core.Asymmetric.PublicKey;
 using Enigma.DataEncryption;
 
 IPublicKeyService publicKeys = new PublicKeyServiceFactory().CreatePublicKeyService();
-(string publicKeyPem, string privateKeyPem) = publicKeys.GenerateRsaKeyPair(2048);
+RsaKey key = publicKeys.GenerateRsaKey();
+string publicKeyPem = key.ExportPublicKeyPem();
+string privateKeyPem = key.ExportPrivateKeyPem();
 
 IRsaDataEncryptionService service = new RsaDataEncryptionService();
 
@@ -218,8 +225,8 @@ first if you want to tell "unacceptable hash" from "unusable key" apart.
 
 ### Work with an encrypted private-key PEM
 
-Passing a passphrase to `GenerateRsaKeyPair` returns the private key as an AES-256-CBC-encrypted PEM.
-The same passphrase then goes to `DecryptAsync` as `keyPassword`:
+Passing a passphrase to `ExportPrivateKeyPem` writes the private key as an encrypted PKCS#8 PEM
+(PBKDF2-HMAC-SHA256, AES-256-CBC). The same passphrase then goes to `DecryptAsync` as `keyPassword`:
 
 ```csharp
 using System;
@@ -234,8 +241,9 @@ char[] pemPassphrase = "protect-the-key-file".ToCharArray();
 try
 {
     IPublicKeyService publicKeys = new PublicKeyServiceFactory().CreatePublicKeyService();
-    (string publicKeyPem, string privateKeyPem) =
-        publicKeys.GenerateRsaKeyPair(2048, pemPassphrase);
+    RsaKey key = publicKeys.GenerateRsaKey();
+    string publicKeyPem = key.ExportPublicKeyPem();
+    string privateKeyPem = key.ExportPrivateKeyPem(pemPassphrase);
 
     IRsaDataEncryptionService service = new RsaDataEncryptionService();
 
@@ -257,17 +265,20 @@ finally
 }
 ```
 
+`DecryptAsync` also opens the traditional OpenSSL form (`RSA PRIVATE KEY` with a `DEK-Info` line), which
+Enigma.Core wrote before version 2.0.0, so key files created back then keep working. Opening the PKCS#8 form
+takes a noticeable fraction of a second on every call, because its passphrase goes through 600,000 PBKDF2
+iterations — that cost is what protects the key file.
+
 Two things are worth knowing about the failure modes here, and they are not symmetric:
 
-- A PEM the library **cannot parse at all** is a credential-supply error, and Enigma.Core's exception
-  propagates **unwrapped** as `ArgumentException` — invalid Base64 included, which Enigma.Core 1.1.0
-  reports that way rather than as the bare `FormatException` 1.0.0 raised, keeping the `FormatException`
-  as an inner exception. It says nothing about the container.
+- A PEM the library **cannot parse at all** is a credential-supply error, reported as `ArgumentException` on
+  the PEM parameter — invalid Base64 included — with Enigma.Core's exception preserved as `InnerException`.
+  It says nothing about the container.
 - A PEM that parses but **does not open the container** — the wrong key pair, or an encrypted PEM with a
   wrong or missing `keyPassword` — surfaces as `DataDecryptionException`, with the underlying exception
-  preserved as `InnerException`. Enigma.Core reports "wrong private key" and "cannot decrypt this PEM"
-  identically, so these two genuinely cannot be split apart without matching on message text, which is
-  not a contract worth depending on.
+  preserved as `InnerException`. Both mean the same thing to a caller — the credential does not open this
+  file — so they share one exception type.
 
 ### Handle the failure modes
 
@@ -303,7 +314,7 @@ catch (ArgumentException ex)
 
 `DataEncryptionFormatException` and `DataDecryptionException` both derive from
 `DataEncryptionException`, so catch that instead when the distinction does not matter. The
-`ArgumentException` clause covers every unparseable PEM against Enigma.Core 1.1.0; the format
+`ArgumentException` clause covers every unparseable PEM with the current Enigma.Core; the format
 specification still permits a bare `FormatException`, which is not an `ArgumentException`, so add a clause
 for it too if you accept PEM text from an untrusted source and want to stay robust across Enigma.Core
 versions.
@@ -377,6 +388,10 @@ methods in [File operations](file-operations.md), which delete the partial outpu
 
 ## Notes
 
+- **Do not trust the output before `DecryptAsync` has completed.** The payload is authenticated at its last
+  byte, so plaintext from a modified container reaches your stream before `DataDecryptionException` is
+  thrown. Decrypt to a place you can discard, and use the data only after the `await` has returned. The
+  extension methods in [File operations](file-operations.md) delete the output file when decryption fails.
 - **This gives confidentiality, not authenticity.** Anyone with the recipient's public key can produce a
   valid container, so a successful decrypt proves the container was made for you — not who made it. Sign
   separately if you need sender authentication.
@@ -388,6 +403,10 @@ methods in [File operations](file-operations.md), which delete the partial outpu
 - **The RSA operation covers only the 32-byte data key**, so the key size constrains nothing about the
   payload size. Choose the key size for its own reasons; 2048 bits is the practical minimum, 3072 or
   4096 for a longer horizon.
+- **An encrypted private-key PEM makes each decryption slower.** Its passphrase goes through a deliberately
+  slow key derivation on every call, on the calling thread: about 0.6 seconds for a key that Enigma.Core
+  exported. In a desktop application, start the call with `Task.Run`, as shown in
+  [Keep a user interface responsive](password-based.md#keep-a-user-interface-responsive).
 - **The wrapped-key length equals the RSA modulus size in bytes**, so the header is 38 + 256 bytes for
   an RSA-2048 key, 38 + 384 for 3072, and 38 + 512 for 4096 — **whichever OAEP hash you chose**, since the
   hash changes the padding rather than the ciphertext size. It is the one field of an RSA container

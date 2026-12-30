@@ -1,7 +1,7 @@
 # Enigma.DataEncryption
 
 [![NuGet](https://img.shields.io/nuget/v/Enigma.DataEncryption.svg)](https://www.nuget.org/packages/Enigma.DataEncryption)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://licenses.nuget.org/MIT)
 
 Enigma.DataEncryption encrypts arbitrary data and streams into a **self-describing binary container** — a
 header carrying everything a reader needs to decrypt, followed by an AEAD payload. The whole surface follows
@@ -13,9 +13,9 @@ salt, costs and cipher choice into the header, so decryption needs nothing but t
 credential. It is built on [Enigma.Core](https://www.nuget.org/packages/Enigma.Core), which supplies every
 cryptographic primitive; BouncyCastle backs Enigma.Core but never appears on this library's public surface.
 
-> **What's new in 1.1** — now built on Enigma.Core 1.1.0, raising the BouncyCastle.Cryptography floor to
-> 2.7.0. No API change and no format change: every container written by 1.0.0 decrypts unchanged. See
-> [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.2** — the file methods no longer delete an existing file they could not open, errors are more
+> precise, and the library is built on Enigma.Core 3.0.1. No API change and no format change: every earlier
+> container decrypts unchanged. See RELEASENOTES.md in the repository.
 
 ## Features
 
@@ -51,9 +51,15 @@ cryptographic primitive; BouncyCastle backs Enigma.Core but never appears on thi
 ### Asynchronous, cancellable, observable
 
 Every operation is `async` and takes an optional `IProgress<int>` reporting payload bytes processed, plus a
-`CancellationToken`. Nothing is buffered whole: encrypting a multi-gigabyte file costs the same memory as
-encrypting a short string. All six services are stateless and safe for concurrent use, so one instance can
-be shared across an application.
+`CancellationToken`. The streams are read and written asynchronously; deriving a key from a password is
+computation and runs on the calling thread, so a desktop application should start the call with `Task.Run`.
+Nothing is buffered whole: encrypting a multi-gigabyte file costs the same memory as encrypting a short
+string. All six services are stateless and safe for concurrent use, so one instance can be shared across an
+application.
+
+**Use decrypted data only after the task has completed.** Because nothing is buffered, plaintext reaches your
+stream before the end of the container has been authenticated. If decryption fails, discard what was written;
+the file-path helpers do that for you.
 
 ## Installation
 
@@ -61,7 +67,7 @@ be shared across an application.
 dotnet add package Enigma.DataEncryption
 ```
 
-Targets **.NET Standard 2.0**, **.NET 8.0**, and **.NET 10.0**; built on Enigma.Core 1.1.0.
+Targets **.NET Standard 2.0** and **.NET 10.0**; built on Enigma.Core 3.0.1.
 
 ## Quick start
 
@@ -101,4 +107,4 @@ error mapping — is `docs/format.md`, also in the repository.
 
 ## License
 
-Enigma.DataEncryption is released under the [MIT License](LICENSE.md).
+Enigma.DataEncryption is released under the [MIT License](https://licenses.nuget.org/MIT).

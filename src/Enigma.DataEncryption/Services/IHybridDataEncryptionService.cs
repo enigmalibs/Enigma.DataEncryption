@@ -50,16 +50,12 @@ namespace Enigma.DataEncryption;
 /// <para>
 /// RSA keys are PEM strings, as for <see cref="IRsaDataEncryptionService"/>; ML-KEM keys are raw FIPS 203
 /// byte encodings, as for <see cref="IMLKemDataEncryptionService"/>. Both are interchangeable with
-/// Enigma.Core's <c>IPublicKeyService.GenerateRsaKeyPair</c> and <c>IMLKemService.GenerateKeyPair</c>.
+/// Enigma.Core's <c>IPublicKeyService.GenerateRsaKey</c> and <c>IMLKemService.GenerateKeyPair</c>.
 /// </para>
 /// <para>
-/// <b>One wrinkle worth knowing about the RSA parameters' names.</b> A PEM this library cannot parse is
-/// reported by Enigma.Core and propagates unwrapped (<c>docs/format.md</c> §9), so the
-/// <see cref="ArgumentException.ParamName"/> in that case is Enigma.Core's <c>publicKeyPem</c> or
-/// <c>privateKeyPem</c> rather than this method's <c>rsaPublicKeyPem</c> or <c>rsaPrivateKeyPem</c>. A
-/// <see langword="null"/> or empty PEM is rejected by this library and does carry the parameter's own
-/// name. Correcting the former would mean catching and re-throwing, which is exactly the wrapping §9 rules
-/// out for a credential-supply error — so the discrepancy is documented rather than hidden.
+/// <b>Both public-key operations run on the calling thread.</b> As for
+/// <see cref="IRsaDataEncryptionService"/>, an encrypted RSA private-key PEM makes that take more than half a
+/// second. From a user-interface thread, start such a call with <see cref="Task.Run(Func{Task})"/>.
 /// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
@@ -99,7 +95,7 @@ public interface IHybridDataEncryptionService
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/>, <paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is empty; <paramref name="rsaPublicKeyPem"/> is not a readable RSA public-key PEM; <paramref name="mlKemPublicKey"/> is malformed or the wrong length for <paramref name="parameterSet"/>; or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException"><paramref name="rsaPublicKeyPem"/> or <paramref name="mlKemPublicKey"/> is empty; <paramref name="rsaPublicKeyPem"/> is not a readable RSA public-key PEM or is too small to wrap a 32-byte secret; <paramref name="mlKemPublicKey"/> is malformed or the wrong length for <paramref name="parameterSet"/>; or <paramref name="cipher"/> / <paramref name="parameterSet"/> is not a defined value.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>
     Task EncryptAsync(
         Stream input,
@@ -119,7 +115,10 @@ public interface IHybridDataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="rsaPrivateKeyPem">
     /// The recipient's RSA private key, PEM-encoded; may be an encrypted private-key PEM, in which case
     /// supply <paramref name="rsaKeyPassword"/>.
@@ -158,9 +157,17 @@ public interface IHybridDataEncryptionService
     /// secrets, the combined data key and the key-confirmation key are cleared before returning — the
     /// secrets a <i>wrong</i> credential produces included; the caller-supplied keys are not.
     /// </para>
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/>, <paramref name="rsaPrivateKeyPem"/> or <paramref name="mlKemPrivateKey"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="rsaPrivateKeyPem"/> or <paramref name="mlKemPrivateKey"/> is empty, or <paramref name="rsaPrivateKeyPem"/> cannot be parsed as an RSA private-key PEM.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid hybrid container, its parameter-set byte is undefined, a length field is out of bounds, or the RSAES-OAEP ciphertext unwraps to something other than 32 bytes.</exception>
     /// <exception cref="DataDecryptionException">
     /// Either private key is wrong, the payload fails authentication, or a secret could not be recovered

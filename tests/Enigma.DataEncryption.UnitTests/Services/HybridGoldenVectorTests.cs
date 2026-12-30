@@ -274,9 +274,7 @@ public sealed class HybridGoldenVectorTests
     {
         byte[] container = HybridTestData.Fixture("hybrid-aes.bin");
 
-        (_, string unrelatedRsaPrivateKeyPem) =
-            new Core.Asymmetric.PublicKey.PublicKeyServiceFactory().CreatePublicKeyService()
-                .GenerateRsaKeyPair(2048);
+        (_, string unrelatedRsaPrivateKeyPem) = RsaKeyPems.Generate();
         (_, byte[] unrelatedMLKemPrivateKey) =
             new MLKemServiceFactory().CreateMLKemService(Golden).GenerateKeyPair();
 

@@ -97,14 +97,17 @@ internal sealed class PoisonedArgon2ServiceFactory : IArgon2ServiceFactory
 internal sealed class ProgressCollector : IProgress<int>
 {
     private readonly List<int> _values = [];
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
 
     /// <summary>Every value reported, in order.</summary>
     internal IReadOnlyList<int> Values
     {
         get
         {
-            lock (_gate) return [.. _values];
+            lock (_gate)
+            {
+                return [.. _values];
+            }
         }
     }
 
@@ -116,7 +119,11 @@ internal sealed class ProgressCollector : IProgress<int>
             lock (_gate)
             {
                 long total = 0;
-                foreach (int value in _values) total += value;
+                foreach (int value in _values)
+                {
+                    total += value;
+                }
+
                 return total;
             }
         }
@@ -125,6 +132,9 @@ internal sealed class ProgressCollector : IProgress<int>
     /// <inheritdoc />
     public void Report(int value)
     {
-        lock (_gate) _values.Add(value);
+        lock (_gate)
+        {
+            _values.Add(value);
+        }
     }
 }

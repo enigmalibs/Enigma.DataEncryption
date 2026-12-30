@@ -95,7 +95,10 @@ internal sealed class ForwardOnlyStream(byte[] content, int maxChunk = 1) : Stre
 
     public override int Read(byte[] buffer, int offset, int count)
     {
-        if (count == 0 || _position >= content.Length) return 0;
+        if (count == 0 || _position >= content.Length)
+        {
+            return 0;
+        }
 
         int available = Math.Min(Math.Min(count, maxChunk), content.Length - _position);
         Buffer.BlockCopy(content, _position, buffer, offset, available);
@@ -128,7 +131,6 @@ internal sealed class ForwardOnlyStream(byte[] content, int maxChunk = 1) : Stre
 /// <param name="length">How many bytes to produce.</param>
 internal sealed class PatternStream(long length) : Stream
 {
-    private long _position;
 
     /// <summary>The byte this pattern holds at a given offset.</summary>
     /// <param name="offset">The offset into the pattern.</param>
@@ -136,7 +138,7 @@ internal sealed class PatternStream(long length) : Stream
     internal static byte ByteAt(long offset) => (byte)((offset * 31) + 7);
 
     /// <summary>How many bytes have been produced so far.</summary>
-    internal long BytesRead => _position;
+    internal long BytesRead { get; private set; }
 
     public override bool CanRead => true;
 
@@ -148,19 +150,19 @@ internal sealed class PatternStream(long length) : Stream
 
     public override long Position
     {
-        get => _position;
+        get => BytesRead;
         set => throw new NotSupportedException();
     }
 
     public override int Read(byte[] buffer, int offset, int count)
     {
-        int produced = (int)Math.Min(count, length - _position);
+        int produced = (int)Math.Min(count, length - BytesRead);
         for (int i = 0; i < produced; i++)
         {
-            buffer[offset + i] = ByteAt(_position + i);
+            buffer[offset + i] = ByteAt(BytesRead + i);
         }
 
-        _position += produced;
+        BytesRead += produced;
         return produced;
     }
 
@@ -184,10 +186,8 @@ internal sealed class PatternStream(long length) : Stream
 /// </summary>
 internal sealed class PatternVerifyingStream : Stream
 {
-    private long _position;
-
     /// <summary>How many bytes were written.</summary>
-    internal long BytesWritten => _position;
+    internal long BytesWritten { get; private set; }
 
     public override bool CanRead => false;
 
@@ -195,11 +195,11 @@ internal sealed class PatternVerifyingStream : Stream
 
     public override bool CanWrite => true;
 
-    public override long Length => _position;
+    public override long Length => BytesWritten;
 
     public override long Position
     {
-        get => _position;
+        get => BytesWritten;
         set => throw new NotSupportedException();
     }
 
@@ -207,15 +207,15 @@ internal sealed class PatternVerifyingStream : Stream
     {
         for (int i = 0; i < count; i++)
         {
-            byte expected = PatternStream.ByteAt(_position + i);
+            byte expected = PatternStream.ByteAt(BytesWritten + i);
             if (buffer[offset + i] != expected)
             {
                 Assert.Fail(
-                    $"Recovered byte at offset {_position + i} is 0x{buffer[offset + i]:X2}; expected 0x{expected:X2}.");
+                    $"Recovered byte at offset {BytesWritten + i} is 0x{buffer[offset + i]:X2}; expected 0x{expected:X2}.");
             }
         }
 
-        _position += count;
+        BytesWritten += count;
     }
 
     public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
@@ -382,7 +382,11 @@ internal sealed class CancelAfterStream(
     {
         int read = inner.Read(buffer, offset, count);
         _position += read;
-        if (_position >= threshold) cancellationTokenSource.Cancel();
+        if (_position >= threshold)
+        {
+            cancellationTokenSource.Cancel();
+        }
+
         return read;
     }
 

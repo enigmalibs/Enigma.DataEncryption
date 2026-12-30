@@ -29,6 +29,13 @@ namespace Enigma.DataEncryption;
 /// is unconstrained by the key size. No public-key fingerprint is stored — OAEP unwrap already fails
 /// fast on the wrong key, and the key-confirmation tag covers wrong-credential detection uniformly.
 /// </para>
+/// <para>
+/// <b>The RSA operation runs on the calling thread</b>, after which the streams are read and written
+/// asynchronously. With an unencrypted key it is short. An encrypted private-key PEM is different: its
+/// passphrase goes through a deliberately slow key derivation on every call, which can take more than half a
+/// second and does not observe the cancellation token. From a user-interface thread, start such a call with
+/// <see cref="Task.Run(Func{Task})"/>.
+/// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
 public interface IRsaDataEncryptionService
@@ -88,7 +95,10 @@ public interface IRsaDataEncryptionService
     /// The container stream, positioned at the magic. <b>It need not be seekable</b> — the header is
     /// read forward, once, and the payload is streamed from wherever it ended.
     /// </param>
-    /// <param name="output">The stream the recovered plaintext is written to.</param>
+    /// <param name="output">
+    /// The stream the recovered plaintext is written to. <b>Do not trust its content before the returned task
+    /// has completed successfully</b>: see the remarks.
+    /// </param>
     /// <param name="privateKeyPem">
     /// The recipient's RSA private key, PEM-encoded. May be an encrypted private-key PEM, in which
     /// case <paramref name="keyPassword"/> is required.
@@ -119,9 +129,17 @@ public interface IRsaDataEncryptionService
     /// cannot be pointed at the wrong one — and an edited hash byte simply names a hash the wrap did not
     /// use, which surfaces as the unwrap failure it is.
     /// </para>
+    /// <para>
+    /// <b>Plaintext is written before it is verified.</b> GCM authenticates the payload at its last byte, so a
+    /// modified container can put any amount of data in <paramref name="output"/> before
+    /// <see cref="DataDecryptionException"/> is thrown. Do not act on the output while the task runs, and
+    /// discard it if the task fails or is cancelled. The file-path overloads in
+    /// <see cref="DataEncryptionFileExtensions"/> delete it for you.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="input"/>, <paramref name="output"/> or <paramref name="privateKeyPem"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="privateKeyPem"/> is empty, or is not a readable RSA private-key PEM. A PEM that cannot be parsed is a credential-supply error and propagates from Enigma.Core unwrapped, as <see cref="ArgumentException"/> — including where its Base64 is invalid, a case Enigma.Core 1.1.0 no longer surfaces as a bare <see cref="FormatException"/> but preserves as an inner exception. <c>docs/format.md</c> §9 permits either type.</exception>
+    /// <exception cref="ArgumentException"><paramref name="privateKeyPem"/> is empty, or is not a readable RSA private-key PEM. A PEM that cannot be parsed — invalid Base64 included — is a credential-supply error, never a <see cref="DataEncryptionException"/>; the cause is kept as <see cref="System.Exception.InnerException"/>.</exception>
+    /// <exception cref="IOException">Reading or writing a stream failed. Any exception a stream throws propagates unchanged; it is never reported as a malformed container.</exception>
     /// <exception cref="DataEncryptionFormatException">The header is not a valid RSA container, its OAEP-hash byte is undefined or the reserved SHA-1 value, the wrapped-key length is out of bounds, or the wrapped key does not hold a 32-byte data key.</exception>
     /// <exception cref="DataDecryptionException">The private key does not open the container — an OAEP unwrap failure (which is also how an encrypted PEM supplied with the wrong or no passphrase surfaces, the underlying exception kept as <see cref="System.Exception.InnerException"/>) or a key-confirmation mismatch — or the payload fails authentication.</exception>
     /// <exception cref="OperationCanceledException">The operation was cancelled.</exception>

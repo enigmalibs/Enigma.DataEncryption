@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Core.Asymmetric.Pqc;
@@ -77,10 +76,18 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidateKey(publicKey, nameof(publicKey));
+        MLKemKeyCredential.Validate(publicKey, nameof(publicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
         return EncryptCoreAsync(input, output, cipher, publicKey, parameterSet, progress, cancellationToken);
@@ -95,9 +102,17 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
-        ValidateKey(privateKey, nameof(privateKey));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
+        MLKemKeyCredential.Validate(privateKey, nameof(privateKey));
 
         return DecryptCoreAsync(input, output, privateKey, limits, progress, cancellationToken);
     }
@@ -110,8 +125,8 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
     /// <para>
     /// <b>The data key is never generated here.</b> Encapsulation produces it: the 32-byte FIPS 203 shared
     /// secret <i>is</i> the data key, with no further derivation (<c>docs/format.md</c> §3.4). So this method
-    /// asks <see cref="IRandomSource"/> for the nonce and nothing else — the one method of the four that
-    /// draws no key material of its own.
+    /// asks <see cref="IRandomSource"/> for the nonce and nothing else — the only method that draws no
+    /// key material of its own.
     /// </para>
     /// <para>
     /// The encapsulation comes before the header is built, and therefore before anything is written: a public
@@ -135,7 +150,11 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         try
         {
             byte[] encapsulation;
-            (encapsulation, dataKey) = Encapsulate(publicKey, parameterSet);
+            (encapsulation, dataKey) = MLKemKeyTransport.Encapsulate(
+                _mlKemServiceFactory.CreateMLKemService(parameterSet),
+                publicKey,
+                parameterSet,
+                nameof(publicKey));
 
             byte[] header = await HeaderWriter.WriteMLKemHeaderAsync(
                 output,
@@ -200,7 +219,11 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         byte[]? dataKey = null;
         try
         {
-            dataKey = Decapsulate(encapsulation, privateKey, parameterSet);
+            dataKey = MLKemKeyTransport.Decapsulate(
+                _mlKemServiceFactory.CreateMLKemService(parameterSet),
+                encapsulation,
+                privateKey,
+                parameterSet);
 
             if (!KeyConfirmation.Verify(
                     _hmacServiceFactory.CreateHmacSha256Service(),
@@ -226,91 +249,6 @@ public sealed class MLKemDataEncryptionService : IMLKemDataEncryptionService
         finally
         {
             CryptoHelpers.Clear(dataKey);
-        }
-    }
-
-    /// <summary>
-    /// Encapsulates a fresh shared secret against the recipient's public key, translating an encapsulation
-    /// failure into the argument error it can only be.
-    /// </summary>
-    /// <param name="publicKey">The recipient's raw FIPS 203 encapsulation key.</param>
-    /// <param name="parameterSet">The parameter set to encapsulate under.</param>
-    /// <returns>The encapsulation to write into the header, and the 32-byte shared secret to use as the data key.</returns>
-    /// <exception cref="ArgumentException"><paramref name="publicKey"/> is malformed or is not a key for <paramref name="parameterSet"/>.</exception>
-    /// <remarks>
-    /// <see cref="IMLKemService.Encapsulate"/> takes the public key and nothing else, so the only thing a
-    /// failure can be about is the public key the caller supplied — which makes
-    /// <see cref="ArgumentException"/> the honest translation of Enigma.Core's
-    /// <see cref="CryptographicException"/>, and matches what its own RSA path already reports for an
-    /// unusable public key. The decrypt side is deliberately <i>not</i> symmetrical: there, the same
-    /// exception could equally mean the container's parameter-set byte was edited, so it stays a
-    /// <see cref="DataDecryptionException"/> (see <see cref="Decapsulate"/>).
-    /// </remarks>
-    private (byte[] Encapsulation, byte[] SharedSecret) Encapsulate(
-        byte[] publicKey,
-        MLKemParameterSet parameterSet)
-    {
-        try
-        {
-            return _mlKemServiceFactory.CreateMLKemService(parameterSet).Encapsulate(publicKey);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException(
-                $"The ML-KEM public key could not be used to encapsulate a shared secret. It is malformed, or it is not a {parameterSet} key.",
-                nameof(publicKey),
-                exception);
-        }
-    }
-
-    /// <summary>
-    /// Recovers the shared secret from the header's encapsulation, translating a decapsulation failure.
-    /// </summary>
-    /// <param name="encapsulation">The encapsulation read from the header.</param>
-    /// <param name="privateKey">The recipient's raw FIPS 203 decapsulation key.</param>
-    /// <param name="parameterSet">The parameter set recorded at header offset 5.</param>
-    /// <returns>The 32-byte shared secret — the data key.</returns>
-    /// <exception cref="DataDecryptionException">The private key and the container's encapsulation cannot be combined.</exception>
-    /// <remarks>
-    /// <para>
-    /// <b>Every decapsulation failure becomes a decryption error, including a private key of the wrong
-    /// length.</b> Enigma.Core raises one <see cref="CryptographicException"/> whose own message names three
-    /// causes at once — a malformed ciphertext, a malformed private key, or either being for a different
-    /// parameter set — so they cannot be told apart without matching on message text. That matters here
-    /// because two of those causes point in opposite directions: a wrong-length key is the caller's, while an
-    /// edited parameter-set byte is the container's. Reporting an argument error for a tampered file would be
-    /// worse than reporting a decryption error for a mis-supplied key, so both are wrapped, with the original
-    /// kept as <see cref="Exception.InnerException"/> where the specific cause stays readable
-    /// (<c>docs/format.md</c> §9). This is the same resolution the RSA service reached for OAEP.
-    /// </para>
-    /// <para>
-    /// There is no length check on the result, unlike the RSA service's: FIPS 203 fixes the shared-secret
-    /// length at 32 bytes independently of the ciphertext, so no sender — hostile or otherwise — can
-    /// influence it. The RSA guard exists because a sender holding the recipient's public key chooses what
-    /// gets wrapped; encapsulation offers no such freedom.
-    /// </para>
-    /// </remarks>
-    private byte[] Decapsulate(byte[] encapsulation, byte[] privateKey, MLKemParameterSet parameterSet)
-    {
-        try
-        {
-            return _mlKemServiceFactory.CreateMLKemService(parameterSet).Decapsulate(encapsulation, privateKey);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new DataDecryptionException(
-                $"The ML-KEM private key does not open this container: the shared secret could not be decapsulated. The key may be malformed, or it may not be a {parameterSet} key — which is what the container's parameter-set byte claims it was encapsulated under.",
-                exception);
-        }
-    }
-
-    private static void ValidateKey(byte[] key, string paramName)
-    {
-        if (key is null) throw new ArgumentNullException(paramName);
-
-        if (key.Length == 0)
-        {
-            throw new ArgumentException("The ML-KEM key must not be empty.", paramName);
         }
     }
 }

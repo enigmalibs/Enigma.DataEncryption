@@ -27,7 +27,7 @@ namespace Enigma.DataEncryption.UnitTests.Services;
 /// </remarks>
 public sealed class EncryptedDataInspectorTests
 {
-    private static readonly IEncryptedDataInspector Inspector = new EncryptedDataInspector();
+    private static readonly IEncryptedDataInspector _inspector = new EncryptedDataInspector();
 
     /// <summary>
     /// Reads a header with the test's own cancellation token, so every call site below stays readable.
@@ -36,7 +36,7 @@ public sealed class EncryptedDataInspectorTests
     /// <param name="limits">The bounds to apply; <see langword="null"/> uses the defaults.</param>
     /// <returns>The parsed header.</returns>
     private static Task<EncryptedDataHeader> ReadAsync(Stream input, DataEncryptionLimits? limits = null) =>
-        Inspector.ReadHeaderAsync(input, limits, TestContext.Current.CancellationToken);
+        _inspector.ReadHeaderAsync(input, limits, TestContext.Current.CancellationToken);
 
     /// <summary>The five header shapes.</summary>
     /// <returns>The theory data.</returns>
@@ -177,7 +177,10 @@ public sealed class EncryptedDataInspectorTests
 
         EncryptedDataHeader parsed = await ReadAsync(input);
 
-        if (shape != HeaderShape.Pbkdf2) Assert.Null(parsed.Pbkdf2Iterations);
+        if (shape != HeaderShape.Pbkdf2)
+        {
+            Assert.Null(parsed.Pbkdf2Iterations);
+        }
 
         if (shape != HeaderShape.Argon2)
         {
@@ -188,7 +191,10 @@ public sealed class EncryptedDataInspectorTests
 
         // The hybrid shares the RSA method's wrapped-key length and the ML-KEM method's parameter set and
         // encapsulation length, so it is the one shape for which none of the three is null.
-        if (shape is not (HeaderShape.Rsa or HeaderShape.Hybrid)) Assert.Null(parsed.WrappedKeyLength);
+        if (shape is not (HeaderShape.Rsa or HeaderShape.Hybrid))
+        {
+            Assert.Null(parsed.WrappedKeyLength);
+        }
 
         if (shape is not (HeaderShape.MLKem or HeaderShape.Hybrid))
         {
@@ -198,7 +204,10 @@ public sealed class EncryptedDataInspectorTests
 
         // The OAEP hash is method 0x03's alone — the hybrid also wraps under OAEP, but at a hash the format
         // fixes rather than records, so no container carries the field for it (docs/format.md §4).
-        if (shape != HeaderShape.Rsa) Assert.Null(parsed.RsaOaepHash);
+        if (shape != HeaderShape.Rsa)
+        {
+            Assert.Null(parsed.RsaOaepHash);
+        }
     }
 
     /// <summary>
@@ -422,13 +431,13 @@ public sealed class EncryptedDataInspectorTests
 
     /// <summary>
     /// A null stream faults the call rather than the returned task: validation is synchronous, the same
-    /// convention the four encryption services follow.
+    /// convention the encryption services follow.
     /// </summary>
     [Fact]
     public void ANullStreamThrowsSynchronously()
     {
         ArgumentNullException exception = Assert.Throws<ArgumentNullException>(
-            () => { _ = Inspector.ReadHeaderAsync(null!, null, CancellationToken.None); });
+            () => { _ = _inspector.ReadHeaderAsync(null!, null, CancellationToken.None); });
 
         Assert.Equal("input", exception.ParamName);
     }
@@ -442,7 +451,7 @@ public sealed class EncryptedDataInspectorTests
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => Inspector.ReadHeaderAsync(input, null, cancellation.Token));
+            () => _inspector.ReadHeaderAsync(input, null, cancellation.Token));
     }
 
     /// <summary>

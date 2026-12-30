@@ -75,15 +75,19 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
     {
         // Validation is synchronous — an argument mistake faults the call, not the returned task — and
         // runs in declaration order, so the first parameter at fault is the one reported.
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
-        if (iterations <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(iterations), iterations, "The PBKDF2 iteration count must be greater than zero.");
-        }
+        CostParameters.ValidatePbkdf2(iterations);
 
         return EncryptCoreAsync(input, output, cipher, password, iterations, progress, cancellationToken);
     }
@@ -98,7 +102,20 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        // The same checks as the overload above, for the same reason: they must not wait for the task.
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
+        CipherResolver.ValidateArgument(cipher, nameof(cipher));
         PasswordCredential.Validate(password, nameof(password));
+        CostParameters.ValidatePbkdf2(iterations);
 
         return EncryptWithEncodedPasswordAsync(
             input, output, cipher, password, iterations, progress, cancellationToken);
@@ -113,8 +130,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-        if (output is null) throw new ArgumentNullException(nameof(output));
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptCoreAsync(input, output, password, limits, progress, cancellationToken);
@@ -129,6 +154,16 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (output is null)
+        {
+            throw new ArgumentNullException(nameof(output));
+        }
+
         PasswordCredential.Validate(password, nameof(password));
 
         return DecryptWithEncodedPasswordAsync(input, output, password, limits, progress, cancellationToken);
@@ -258,7 +293,7 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await EncryptAsync(input, output, cipher, passwordBytes, iterations, progress, cancellationToken)
+            await EncryptCoreAsync(input, output, cipher, passwordBytes, iterations, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -279,7 +314,7 @@ public sealed class Pbkdf2DataEncryptionService : IPbkdf2DataEncryptionService
         try
         {
             passwordBytes = PasswordCredential.Encode(password);
-            await DecryptAsync(input, output, passwordBytes, limits, progress, cancellationToken)
+            await DecryptCoreAsync(input, output, passwordBytes, limits, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally

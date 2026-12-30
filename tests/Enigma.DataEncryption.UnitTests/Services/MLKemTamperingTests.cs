@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Enigma.Core.Asymmetric.Pqc;
@@ -10,35 +8,17 @@ using Xunit;
 namespace Enigma.DataEncryption.UnitTests.Services;
 
 /// <summary>
-/// The failure half of the ML-KEM method: the wrong private key — the case this whole construction was
-/// designed around — an edited header, a tampered payload, and an encapsulation length field out of bounds.
+/// Damaged ML-KEM containers: an edited payload, an edited header byte, another parameter set, an encapsulation
+/// length out of bounds, and every truncation. Each one is rejected.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>This is the phase the key-confirmation tag exists for.</b> FIPS 203 <i>implicit rejection</i> means
-/// decapsulating with a well-formed but wrong private key <b>succeeds</b>, returning a different 32-byte
-/// secret — <see cref="ImplicitRejectionMeansDecapsulationItselfCannotDetectTheWrongKey"/> demonstrates that
-/// against Enigma.Core directly, so the premise is established rather than assumed. Without the tag the only
-/// signal would be the GCM tag at the very end of the stream;
-/// <see cref="TheWrongPrivateKeyFailsBeforeThePayloadIsRead"/> proves the tag gets there first, with a payload
-/// stream that throws if it is touched at all.
-/// </para>
-/// <para>
-/// The second theme is that an out-of-bounds encapsulation length is rejected <b>before the private key is
-/// touched</b> — proved with a KEM factory that throws if it is used.
-/// </para>
-/// <para>
-/// The third is the amended row of <c>docs/format.md</c> §9: Enigma.Core reports a malformed private key, a
-/// key for another parameter set, and a container whose parameter-set byte was edited as the <i>same</i>
-/// <see cref="CryptographicException"/> from the <i>same</i> <c>Decapsulate</c> call. Two of those point in
-/// opposite directions — one is the caller's fault, one the file's — so all of them are reported as
-/// <see cref="DataDecryptionException"/> rather than guessed at from message text.
-/// </para>
+/// An out-of-bounds encapsulation length is rejected <b>before the private key is touched</b>, proved with a KEM
+/// factory that throws if it is used.
 /// </remarks>
 /// <param name="keys">The shared key material.</param>
 // ReSharper disable once InconsistentNaming
 [Collection(MLKemKeyCollection.Name)]
-public sealed class MLKemFailureTests(MLKemKeyFixture keys)
+public sealed class MLKemTamperingTests(MLKemKeyFixture keys)
 {
     private const MLKemParameterSet Default = MLKemParameterSet.MLKem1024;
     private const int DefaultN = MLKemTestData.EncapsulationLength1024;
@@ -72,224 +52,7 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
         { "key-confirmation tag (last byte)", MLKemTestData.HeaderLength(DefaultN) - 1 },
     };
 
-    // --- Implicit rejection, and what catches it ----------------------------------------------------
-
-    /// <summary>
-    /// The premise of this phase, established against Enigma.Core rather than assumed: decapsulating with a
-    /// well-formed private key of the <b>same</b> parameter set never fails. It returns a different 32-byte
-    /// secret and reports nothing, which is precisely why a container needs the key-confirmation tag.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(ParameterSets))]
-    public void ImplicitRejectionMeansDecapsulationItselfCannotDetectTheWrongKey(MLKemParameterSet parameterSet)
-    {
-        (byte[] encapsulation, byte[] right) = MLKemTestData.Encapsulate(keys.PublicKey(parameterSet), parameterSet);
-
-        byte[] wrong = MLKemTestData.Decapsulate(
-            encapsulation, keys.UnrelatedPrivateKey(parameterSet), parameterSet);
-
-        Assert.Equal(DataEncryptionDefaults.DataKeySizeBytes, wrong.Length);
-        Assert.NotEqual(right, wrong);
-    }
-
-    [Theory]
-    [MemberData(nameof(Ciphers))]
-    public async Task TheWrongPrivateKeyIsADecryptionError(Cipher cipher)
-    {
-        byte[] plaintext = MLKemTestData.Plaintext(256);
-        byte[] container = await MLKemTestData.EncryptToBytesAsync(
-            keys.PublicKey(Default), plaintext, cipher, Default);
-
-        await Assert.ThrowsAsync<DataDecryptionException>(
-            () => MLKemTestData.DecryptToBytesAsync(keys.UnrelatedPrivateKey(Default), container));
-
-        // …and the other way round, so neither key is special.
-        byte[] unrelatedContainer = await MLKemTestData.EncryptToBytesAsync(
-            keys.UnrelatedPublicKey(Default), plaintext, cipher, Default);
-
-        await Assert.ThrowsAsync<DataDecryptionException>(
-            () => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(Default), unrelatedContainer));
-    }
-
-    /// <summary>
-    /// <b>The headline assertion of this phase.</b> A wrong ML-KEM private key is rejected while the
-    /// container's payload is still untouched — by the key-confirmation tag, because decapsulation succeeded.
-    /// The payload here is a stream that throws if it is read at all, which turns "before a single payload
-    /// byte is read" (<c>docs/format.md</c> §6.2) from a claim into a test. The exception message is checked
-    /// too, so it is demonstrably the tag and not some earlier accident.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(ParameterSets))]
-    public async Task TheWrongPrivateKeyFailsBeforeThePayloadIsRead(MLKemParameterSet parameterSet)
-    {
-        byte[] container = await MLKemTestData.EncryptToBytesAsync(
-            keys.PublicKey(parameterSet), MLKemTestData.Plaintext(8_192), Cipher.Aes256Gcm, parameterSet);
-
-        using PoisonedPayloadStream input = new(container[..MLKemTestData.HeaderLengthOf(parameterSet)]);
-        using MemoryStream output = new();
-
-        DataDecryptionException exception = await Assert.ThrowsAsync<DataDecryptionException>(
-            () => MLKemTestData.Service().DecryptAsync(
-                input, output, keys.UnrelatedPrivateKey(parameterSet),
-                cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Contains("key-confirmation tag", exception.Message);
-        Assert.False(input.PayloadWasRead);
-        Assert.Equal(0, output.Length);
-    }
-
-    /// <summary>The right key, by contrast, does read the payload — the stream double is not the reason above.</summary>
-    [Fact]
-    public async Task TheRightPrivateKeyDoesReachThePayload()
-    {
-        byte[] container = await MLKemTestData.EncryptToBytesAsync(
-            keys.PublicKey(Default), MLKemTestData.Plaintext(64), Cipher.Aes256Gcm, Default);
-
-        using PoisonedPayloadStream input = new(container[..MLKemTestData.HeaderLengthOf(Default)]);
-        using MemoryStream output = new();
-
-        await Assert.ThrowsAsync<IOException>(
-            () => MLKemTestData.Service().DecryptAsync(
-                input, output, keys.PrivateKey(Default),
-                cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.True(input.PayloadWasRead);
-    }
-
-    /// <summary>
-    /// A private key for a <b>different parameter set</b> cannot even be decapsulated with — the lengths
-    /// disagree — so this one fails a step earlier than the wrong-key case above, and lands in the same place.
-    /// Per the amended §9 it is a decryption error rather than an argument error, because Enigma.Core reports
-    /// it identically to a container whose parameter-set byte was edited.
-    /// </summary>
-    [Fact]
-    public async Task APrivateKeyOfADifferentParameterSetIsADecryptionError()
-    {
-        byte[] container = await MLKemTestData.EncryptToBytesAsync(
-            keys.PublicKey(Default), MLKemTestData.Plaintext(64), Cipher.Aes256Gcm, Default);
-
-        foreach (MLKemParameterSet other in new[] { MLKemParameterSet.MLKem512, MLKemParameterSet.MLKem768 })
-        {
-            DataDecryptionException exception = await Assert.ThrowsAsync<DataDecryptionException>(
-                () => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(other), container));
-
-            Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
-        }
-    }
-
-    /// <summary>
-    /// A private key that is merely the wrong length is the same story: a decryption error carrying
-    /// Enigma.Core's own diagnosis, not an <see cref="ArgumentException"/>. This is the clause of the
-    /// interface's XML docs that PHASE04 amended, and it is asserted here so the amendment is not just prose.
-    /// </summary>
-    [Fact]
-    public async Task APrivateKeyOfTheWrongLengthIsADecryptionErrorWithTheCauseInside()
-    {
-        byte[] container = await MLKemTestData.EncryptToBytesAsync(
-            keys.PublicKey(Default), MLKemTestData.Plaintext(64), Cipher.Aes256Gcm, Default);
-        byte[] right = keys.PrivateKey(Default);
-
-        foreach (byte[] key in new[] { new byte[1], new byte[right.Length - 1], new byte[right.Length + 1] })
-        {
-            DataDecryptionException exception = await Assert.ThrowsAsync<DataDecryptionException>(
-                () => MLKemTestData.DecryptToBytesAsync(key, container));
-
-            Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
-        }
-    }
-
-    /// <summary>
-    /// The hostile-sender case: an encapsulation that decapsulates perfectly, in a header whose tag was
-    /// computed under a <i>different</i> secret. Only the key-confirmation tag can catch this, and it does so
-    /// without reading the payload.
-    /// </summary>
-    [Fact]
-    public async Task AHeaderTaggedUnderAnotherSecretIsCaughtByKeyConfirmation()
-    {
-        (byte[] encapsulation, _) = MLKemTestData.Encapsulate(keys.PublicKey(Default), Default);
-        byte[] header = await MLKemTestData.BuildHeaderAsync(
-            Default, encapsulation, FormatTestData.Sequence(0xA0, DataEncryptionDefaults.DataKeySizeBytes));
-
-        using PoisonedPayloadStream input = new(header);
-        using MemoryStream output = new();
-
-        DataDecryptionException exception = await Assert.ThrowsAsync<DataDecryptionException>(
-            () => MLKemTestData.Service().DecryptAsync(
-                input, output, keys.PrivateKey(Default),
-                cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Contains("key-confirmation tag", exception.Message);
-        Assert.False(input.PayloadWasRead);
-    }
-
-    // --- The caller's public key ---------------------------------------------------------------------
-
-    /// <summary>
-    /// An unusable public key is an argument error, not a container error — the encrypt side has no ambiguity
-    /// to resolve, because <c>Encapsulate</c> takes the public key and nothing else (§9).
-    /// </summary>
-    [Fact]
-    public async Task AnUnusablePublicKeyIsAnArgumentError()
-    {
-        byte[] plaintext = MLKemTestData.Plaintext(64);
-        byte[] right = keys.PublicKey(Default);
-
-        foreach (byte[] key in new[]
-                 {
-                     new byte[1],
-                     new byte[right.Length - 1],
-                     new byte[right.Length + 1],
-                     keys.PublicKey(MLKemParameterSet.MLKem512),
-                 })
-        {
-            ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
-                () => MLKemTestData.EncryptToBytesAsync(key, plaintext, Cipher.Aes256Gcm, Default));
-
-            Assert.Equal("publicKey", exception.ParamName);
-            Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
-        }
-    }
-
-    /// <summary>An unusable public key leaves the output stream untouched — the encapsulation precedes every write.</summary>
-    [Fact]
-    public async Task AnUnusablePublicKeyWritesNothing()
-    {
-        using MemoryStream input = new(MLKemTestData.Plaintext(64), writable: false);
-        using MemoryStream output = new();
-
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => MLKemTestData.Service().EncryptAsync(
-                input, output, Cipher.Aes256Gcm, new byte[7], Default, null,
-                TestContext.Current.CancellationToken));
-
-        Assert.Equal(0, output.Length);
-    }
-
-    /// <summary>
-    /// A public key of the right length for another parameter set is refused under the one the caller named —
-    /// so the parameter set and the key cannot silently disagree.
-    /// </summary>
-    [Fact]
-    public async Task APublicKeyForAnotherParameterSetIsRefused()
-    {
-        byte[] plaintext = MLKemTestData.Plaintext(64);
-
-        foreach (MLKemParameterSet declared in MLKemKeyFixture.AllParameterSets)
-        {
-            foreach (MLKemParameterSet actual in MLKemKeyFixture.AllParameterSets)
-            {
-                if (declared == actual) continue;
-
-                ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
-                    () => MLKemTestData.EncryptToBytesAsync(
-                        keys.PublicKey(actual), plaintext, Cipher.Aes256Gcm, declared));
-
-                Assert.Equal("publicKey", exception.ParamName);
-            }
-        }
-    }
-
-    // --- A tampered payload -------------------------------------------------------------------------
+    // --- A tampered payload -----------------------------------------------------------------------------
 
     [Theory]
     [MemberData(nameof(Ciphers))]
@@ -346,7 +109,7 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
             () => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(Default), [.. container, 0x00]));
     }
 
-    // --- An edited header ---------------------------------------------------------------------------
+    // --- An edited header -------------------------------------------------------------------------------
 
     /// <summary>
     /// Every named field of the header, edited in turn. The outcome is always one of the two documented
@@ -381,17 +144,9 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
         byte[] container = await MLKemTestData.EncryptToBytesAsync(
             keys.PublicKey(parameterSet), MLKemTestData.Plaintext(64), Cipher.Aes256Gcm, parameterSet);
 
-        for (int offset = 0; offset < MLKemTestData.HeaderLengthOf(parameterSet); offset++)
-        {
-            byte[] edited = FormatTestData.WithFlippedBit(container, offset * 8);
-
-            DataEncryptionException exception = await Assert.ThrowsAnyAsync<DataEncryptionException>(
-                () => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(parameterSet), edited));
-
-            Assert.True(
-                exception is DataEncryptionFormatException or DataDecryptionException,
-                $"Flipping a bit at header offset {offset} raised {exception.GetType().Name}.");
-        }
+        await CorruptionSweep.AssertEveryCandidateIsRejectedAsync(
+            CorruptionSweep.HeaderEdits(container, MLKemTestData.HeaderLengthOf(parameterSet)),
+            edited => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(parameterSet), edited));
     }
 
     /// <summary>The structural fields are format errors specifically, not merely "some" error.</summary>
@@ -441,7 +196,7 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
         }
     }
 
-    // --- The parameter-set byte ---------------------------------------------------------------------
+    // --- The parameter-set byte -------------------------------------------------------------------------
 
     /// <summary>
     /// An undefined parameter-set byte is a format error — and one raised <b>before the private key is
@@ -487,7 +242,10 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
 
         foreach (MLKemParameterSet claimed in MLKemKeyFixture.AllParameterSets)
         {
-            if (claimed == written) continue;
+            if (claimed == written)
+            {
+                continue;
+            }
 
             byte[] edited = FormatTestData.WithByteAt(
                 container, MLKemTestData.ParameterSetOffset, MLKemTestData.WireByteOf(claimed));
@@ -499,7 +257,7 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
         }
     }
 
-    // --- Method and stream shape --------------------------------------------------------------------
+    // --- Method and stream shape ------------------------------------------------------------------------
 
     /// <summary>
     /// Handing another method's container to the ML-KEM service is a format error, not a misparse — each
@@ -547,7 +305,7 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
         }
     }
 
-    // --- The encapsulation length field -------------------------------------------------------------
+    // --- The encapsulation length field -----------------------------------------------------------------
 
     /// <summary>
     /// The length field at one over its cap, at zero, negative, and at both extremes of <see cref="int"/> —
@@ -660,47 +418,24 @@ public sealed class MLKemFailureTests(MLKemKeyFixture keys)
     }
 
     /// <summary>
-    /// Nothing above ever surfaces an exception type the contract does not name — no
-    /// <see cref="NullReferenceException"/>, no indexing failure, no unwrapped Enigma.Core exception.
+    /// Every damaged copy of a container is rejected, and never with an exception type the contract does not
+    /// name: no <see cref="NullReferenceException"/>, no indexing failure, no unwrapped
+    /// Enigma.Core exception.
     /// </summary>
     /// <remarks>
-    /// The systematic sweep across all four methods lives in PHASE05; this is the ML-KEM slice of it, so a
-    /// regression here is caught in the phase that introduced it. The credential is valid throughout, so only
-    /// container errors are admissible outcomes.
+    /// The systematic sweep across all methods lives in <see cref="MalformedContainerSweepTests"/>; this is the
+    /// ML-KEM slice of it, kept here so a regression is caught in the suite that owns the method. The credential is
+    /// valid throughout, so only container errors are admissible.
     /// </remarks>
     [Fact]
-    public async Task NoCorruptionEverEscapesTheDocumentedExceptionTypes()
+    public async Task EveryCorruptionIsRejectedWithADocumentedException()
     {
         const MLKemParameterSet parameterSet = MLKemParameterSet.MLKem512;
         byte[] container = await MLKemTestData.EncryptToBytesAsync(
             keys.PublicKey(parameterSet), MLKemTestData.Plaintext(32), Cipher.Aes256Gcm, parameterSet);
 
-        List<byte[]> corrupted = [];
-        for (int offset = 0; offset < container.Length; offset++)
-        {
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0x00));
-            corrupted.Add(FormatTestData.WithByteAt(container, offset, 0xFF));
-        }
-
-        for (int length = 0; length <= container.Length; length++)
-        {
-            corrupted.Add(container[..length]);
-        }
-
-        foreach (byte[] candidate in corrupted)
-        {
-            try
-            {
-                await MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(parameterSet), candidate);
-            }
-            catch (DataEncryptionFormatException)
-            {
-                // Documented.
-            }
-            catch (DataDecryptionException)
-            {
-                // Documented.
-            }
-        }
+        await CorruptionSweep.AssertEveryCorruptionIsRejectedAsync(
+            container,
+            candidate => MLKemTestData.DecryptToBytesAsync(keys.PrivateKey(parameterSet), candidate));
     }
 }

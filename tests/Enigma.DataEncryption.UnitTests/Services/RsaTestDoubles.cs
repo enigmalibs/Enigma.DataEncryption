@@ -60,7 +60,10 @@ internal sealed class RecordingRandomSource : IRandomSource
         {
             foreach (byte[] buffer in Issued)
             {
-                if (buffer.Length == DataEncryptionDefaults.DataKeySizeBytes) yield return buffer;
+                if (buffer.Length == DataEncryptionDefaults.DataKeySizeBytes)
+                {
+                    yield return buffer;
+                }
             }
         }
     }
@@ -97,26 +100,18 @@ internal sealed class RecordingPublicKeyServiceFactory : IPublicKeyServiceFactor
     {
         private readonly IPublicKeyService _inner = new PublicKeyServiceFactory().CreatePublicKeyService();
 
-        public (string publicKeyPem, string privateKeyPem) GenerateRsaKeyPair(
-            int keySizeBits = 2048,
-            char[]? password = null) =>
-            _inner.GenerateRsaKeyPair(keySizeBits, password);
+        public RsaKey GenerateRsaKey(int keySizeBits = 2048) => _inner.GenerateRsaKey(keySizeBits);
 
-        public byte[] EncryptPkcs1(byte[] data, string publicKeyPem) => _inner.EncryptPkcs1(data, publicKeyPem);
+        public byte[] EncryptPkcs1(byte[] data, RsaKey key) => _inner.EncryptPkcs1(data, key);
 
-        public byte[] DecryptPkcs1(byte[] ciphertext, string privateKeyPem, char[]? password = null) =>
-            _inner.DecryptPkcs1(ciphertext, privateKeyPem, password);
+        public byte[] DecryptPkcs1(byte[] ciphertext, RsaKey key) => _inner.DecryptPkcs1(ciphertext, key);
 
-        public byte[] EncryptOaep(byte[] data, string publicKeyPem, RsaOaepHash hash = RsaOaepHash.Sha256) =>
-            _inner.EncryptOaep(data, publicKeyPem, hash);
+        public byte[] EncryptOaep(byte[] data, RsaKey key, RsaOaepHash hash = RsaOaepHash.Sha256) =>
+            _inner.EncryptOaep(data, key, hash);
 
-        public byte[] DecryptOaep(
-            byte[] ciphertext,
-            string privateKeyPem,
-            RsaOaepHash hash = RsaOaepHash.Sha256,
-            char[]? password = null)
+        public byte[] DecryptOaep(byte[] ciphertext, RsaKey key, RsaOaepHash hash = RsaOaepHash.Sha256)
         {
-            byte[] dataKey = _inner.DecryptOaep(ciphertext, privateKeyPem, hash, password);
+            byte[] dataKey = _inner.DecryptOaep(ciphertext, key, hash);
             recorder.UnwrappedKeys.Add(dataKey);
             recorder.Snapshots.Add((byte[])dataKey.Clone());
             return dataKey;
@@ -124,17 +119,16 @@ internal sealed class RecordingPublicKeyServiceFactory : IPublicKeyServiceFactor
 
         public byte[] Sign(
             byte[] data,
-            string privateKeyPem,
-            RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa,
-            char[]? password = null) =>
-            _inner.Sign(data, privateKeyPem, algorithm, password);
+            RsaKey key,
+            RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa) =>
+            _inner.Sign(data, key, algorithm);
 
         public bool Verify(
             byte[] data,
             byte[] signature,
-            string publicKeyPem,
+            RsaKey key,
             RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa) =>
-            _inner.Verify(data, signature, publicKeyPem, algorithm);
+            _inner.Verify(data, signature, key, algorithm);
     }
 }
 
@@ -160,40 +154,33 @@ internal sealed class PoisonedPublicKeyServiceFactory : IPublicKeyServiceFactory
 
     private sealed class PoisonedPublicKeyService : IPublicKeyService
     {
-        public (string publicKeyPem, string privateKeyPem) GenerateRsaKeyPair(
-            int keySizeBits = 2048,
-            char[]? password = null) =>
+        public RsaKey GenerateRsaKey(int keySizeBits = 2048) =>
             throw new RsaInvokedException($"A {keySizeBits}-bit key pair was generated; nothing should have been.");
 
-        public byte[] EncryptPkcs1(byte[] data, string publicKeyPem) =>
+        public byte[] EncryptPkcs1(byte[] data, RsaKey key) =>
             throw new RsaInvokedException("PKCS#1 encryption was attempted; this method does not use it.");
 
-        public byte[] DecryptPkcs1(byte[] ciphertext, string privateKeyPem, char[]? password = null) =>
+        public byte[] DecryptPkcs1(byte[] ciphertext, RsaKey key) =>
             throw new RsaInvokedException("PKCS#1 decryption was attempted; this method does not use it.");
 
-        public byte[] EncryptOaep(byte[] data, string publicKeyPem, RsaOaepHash hash = RsaOaepHash.Sha256) =>
+        public byte[] EncryptOaep(byte[] data, RsaKey key, RsaOaepHash hash = RsaOaepHash.Sha256) =>
             throw new RsaInvokedException(
                 $"A {data.Length}-byte OAEP wrap was attempted; the call should have been rejected first.");
 
-        public byte[] DecryptOaep(
-            byte[] ciphertext,
-            string privateKeyPem,
-            RsaOaepHash hash = RsaOaepHash.Sha256,
-            char[]? password = null) =>
+        public byte[] DecryptOaep(byte[] ciphertext, RsaKey key, RsaOaepHash hash = RsaOaepHash.Sha256) =>
             throw new RsaInvokedException(
                 $"A {ciphertext.Length}-byte OAEP unwrap was attempted; the header should have been rejected first.");
 
         public byte[] Sign(
             byte[] data,
-            string privateKeyPem,
-            RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa,
-            char[]? password = null) =>
+            RsaKey key,
+            RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa) =>
             throw new RsaInvokedException("A signature was produced; this method never signs.");
 
         public bool Verify(
             byte[] data,
             byte[] signature,
-            string publicKeyPem,
+            RsaKey key,
             RsaSignatureAlgorithm algorithm = RsaSignatureAlgorithm.Sha256WithRsa) =>
             throw new RsaInvokedException("A signature was verified; this method never verifies.");
     }
