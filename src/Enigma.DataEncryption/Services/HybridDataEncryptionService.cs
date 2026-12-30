@@ -104,7 +104,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidatePem(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
+        RsaPemCredential.Validate(rsaPublicKeyPem, nameof(rsaPublicKeyPem));
         ValidateKemKey(mlKemPublicKey, nameof(mlKemPublicKey));
         MLKemParameterSetWire.ValidateArgument(parameterSet, nameof(parameterSet));
 
@@ -125,7 +125,7 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
     {
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
-        ValidatePem(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
+        RsaPemCredential.Validate(rsaPrivateKeyPem, nameof(rsaPrivateKeyPem));
         ValidateKemKey(mlKemPrivateKey, nameof(mlKemPrivateKey));
 
         return DecryptCoreAsync(
@@ -175,7 +175,10 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
             rsaSecret = _randomSource.GenerateRandomBytes(DataEncryptionDefaults.DataKeySizeBytes);
 
             byte[] wrappedRsaSecret = _publicKeyServiceFactory.CreatePublicKeyService()
-                .EncryptOaep(rsaSecret, rsaPublicKeyPem, RsaOaepHash.Sha256);
+                .EncryptOaep(
+                    rsaSecret,
+                    RsaPemCredential.ImportPublicKey(rsaPublicKeyPem, nameof(rsaPublicKeyPem)),
+                    RsaOaepHash.Sha256);
 
             byte[] encapsulation;
             (encapsulation, kemSecret) = Encapsulate(mlKemPublicKey, parameterSet);
@@ -345,11 +348,9 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
     /// <para>
     /// The same two rules <see cref="RsaDataEncryptionService"/> applies, for the same reasons: every OAEP
     /// failure — a wrong private key, a wrongly-passworded PEM, an encrypted PEM with no passphrase —
-    /// becomes a <see cref="DataDecryptionException"/> with the cause preserved, because Enigma.Core
-    /// reports all of them identically; while a PEM that cannot be <i>parsed</i> keeps its own
-    /// <see cref="ArgumentException"/> and propagates untouched (<c>docs/format.md</c> §9, which also
-    /// permits <see cref="FormatException"/> — the type Enigma.Core raised for an invalid-Base64 PEM
-    /// before 1.1.0, and now nests inside the <see cref="ArgumentException"/> instead).
+    /// becomes a <see cref="DataDecryptionException"/> with the cause preserved, as <c>docs/format.md</c> §9
+    /// promises; while a PEM that cannot be <i>parsed</i> is an <see cref="ArgumentException"/> on
+    /// <paramref name="rsaPrivateKeyPem"/> — see <see cref="RsaPemCredential"/>.
     /// </para>
     /// <para>
     /// The length check matters here for the same reason it does for method <c>0x03</c>: a sender holding
@@ -363,8 +364,11 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
         byte[] rsaSecret;
         try
         {
+            RsaKey rsaPrivateKey = RsaPemCredential.ImportPrivateKey(
+                rsaPrivateKeyPem, rsaKeyPassword, nameof(rsaPrivateKeyPem));
+
             rsaSecret = _publicKeyServiceFactory.CreatePublicKeyService()
-                .DecryptOaep(wrappedRsaSecret, rsaPrivateKeyPem, RsaOaepHash.Sha256, rsaKeyPassword);
+                .DecryptOaep(wrappedRsaSecret, rsaPrivateKey, RsaOaepHash.Sha256);
         }
         catch (CryptographicException exception)
         {
@@ -412,16 +416,6 @@ public sealed class HybridDataEncryptionService : IHybridDataEncryptionService
             throw new DataDecryptionException(
                 $"The ML-KEM private key does not open this container: the shared secret could not be decapsulated. The key may be malformed, or it may not be a {parameterSet} key — which is what the container's parameter-set byte claims it was encapsulated under.",
                 exception);
-        }
-    }
-
-    private static void ValidatePem(string pem, string paramName)
-    {
-        if (pem is null) throw new ArgumentNullException(paramName);
-
-        if (pem.Length == 0)
-        {
-            throw new ArgumentException("The PEM-encoded key must not be empty.", paramName);
         }
     }
 

@@ -69,13 +69,14 @@ One thing PHASE03 settled that matters beyond it: **Enigma.Core reports a wrong 
 undecryptable private-key PEM identically**, so `docs/format.md` §9 now wraps both as
 `DataDecryptionException` (cause preserved as `InnerException`) and reserves the propagate-unwrapped rule
 for PEMs that cannot be *parsed* (`ArgumentException` / `FormatException`). Do not try to re-split them by
-message text.
+message text. (Since Enigma.Core 2.0.0 the key import and the unwrap are separate calls, so they *could* be
+told apart; the mapping is a published contract and stays.)
 
-**§9 permits both of those types, but only one of them actually fires now.** `FEATURE-4A67` moved the
-library to Enigma.Core 1.1.0 / BouncyCastle 2.7.0, whose PEM reader wraps a Base64 decode failure in an
-`IOException` — which Enigma.Core maps to `ArgumentException`. So an unparseable PEM raises
-**`ArgumentException`** in every case, including the invalid-Base64 one that used to escape as a bare
-`FormatException`; the `FormatException` survives nested inside it. §9 was deliberately **not** narrowed
+**§9 permits both of those types, but only one of them actually fires now.** Since `FEATURE-4A67`
+(BouncyCastle 2.7.0) an unparseable PEM raises **`ArgumentException`** in every case, including the
+invalid-Base64 one that used to escape as a bare `FormatException`; the `FormatException` survives nested
+inside it. `Internal/RsaPemCredential.cs` imports every PEM and re-raises that error under the caller's own
+parameter name, because Enigma.Core 3.x calls its parameter `pem`. §9 was deliberately **not** narrowed
 (re-widening it later would itself be a documented format change), so read it as *what is permitted*, not
 as *what happens*. The four tests in `RsaFailureTests` / `HybridFailureTests` pin the current branch, so
 the next drift here is a red test rather than a surprise.
@@ -199,6 +200,7 @@ src/Enigma.DataEncryption/           The library
     LimitsValidator.cs               Bounds every cost/length field before any allocation or KDF work
     PayloadCipher.cs                 The shared GCM payload stage (header as AAD) + the AEAD-failure translation
     PasswordCredential.cs            Password validation + the char[] → UTF-8 encoding both KDF methods share
+    RsaPemCredential.cs              PEM validation + import into Enigma.Core's RsaKey, for methods 0x03 and 0x05
     HybridKeyCombiner.cs             Method 0x05's split-key-PRF combiner (§3.5.1) — see the note above
     CryptoHelpers.cs                 FixedTimeEquals + Clear(params byte[]?[])
     FormatLayout.cs                  Magic bytes + the 5 header lengths (computed, not literal)
@@ -244,7 +246,7 @@ no UI or CLI project, now or ever.
 - Test project targets **`net10.0`**. `netstandard2.0` is never a test TFM, so no test runs that build: it is
   proven by compiling without a warning. .NET 8 and .NET 9 applications get it (`FEATURE-8706` dropped `net8.0`
   and ran the suite against it once). Do that again when you change an `#if NETSTANDARD2_0` branch.
-- Runtime dependencies: **Enigma.Core 1.1.0** (which puts the transitive **BouncyCastle.Cryptography**
+- Runtime dependencies: **Enigma.Core 3.0.1** (which puts the transitive **BouncyCastle.Cryptography**
   floor at **2.7.0**) and **Microsoft.Extensions.DependencyInjection.Abstractions 9.0.18** (all TFMs).
 - `System.Buffers` and **PolySharp** (compile-only, `PrivateAssets=all`) are referenced on
   **netstandard2.0 only** — referencing `System.Buffers` on net10.0 raises NU1510 and fails the

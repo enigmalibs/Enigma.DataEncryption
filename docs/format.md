@@ -579,8 +579,8 @@ The exception a reader raises is part of the contract.
 | Key-confirmation tag mismatch | `DataDecryptionException` |
 | GCM authentication failure (`CryptographicException`) | `DataDecryptionException`, wrapping it |
 | RSA OAEP unwrap failure, **including an undecryptable private-key PEM** (`CryptographicException`) | `DataDecryptionException`, wrapping it |
-| Malformed / unparseable private-key PEM | propagates from Enigma.Core (`ArgumentException` / `FormatException`) — **not** wrapped, since it is a credential-supply error, not a file-content error |
-| Malformed / unusable **public**-key PEM | propagates from Enigma.Core (`ArgumentException` / `FormatException`) — same reasoning, on the way out |
+| Malformed / unparseable private-key PEM | `ArgumentException` on the PEM parameter (`FormatException` is also permitted) — **never** a `DataEncryptionException`, since it is a credential-supply error, not a file-content error |
+| Malformed / unusable **public**-key PEM | `ArgumentException` on the PEM parameter (`FormatException` is also permitted) — same reasoning, on the way out |
 | ML-KEM decapsulation failure, **including a private key that is malformed or for another parameter set** (`CryptographicException`) | `DataDecryptionException`, wrapping it |
 | ML-KEM encapsulation failure — the caller's public key is malformed or for another parameter set (`CryptographicException`) | `ArgumentException` on the ML-KEM public-key parameter, wrapping it |
 | RSA OAEP **wrap** failure — the caller's public key is too small for the selected hash (`CryptographicException`) | `ArgumentException` on the RSA public-key parameter, wrapping it |
@@ -598,12 +598,12 @@ sender chooses what it wraps.
 
 > **Why an undecryptable private-key PEM is not separated out.** Enigma.Core reports a wrong RSA private
 > key, an encrypted PEM opened with the wrong passphrase, and an encrypted PEM opened with no passphrase
-> as the *same* `CryptographicException` from the *same* `DecryptOaep` call, and their BouncyCastle inner
-> exception types overlap — nothing but the message text distinguishes them. Rather than match on message
-> text, all three are reported as `DataDecryptionException` with the original exception kept as
-> `InnerException`, where the specific cause stays readable. A PEM that cannot be *parsed* does keep its
-> own identity, because `ArgumentException` and `FormatException` are unambiguous. The credential-supply
-> versus file-content split therefore holds wherever the underlying library lets it be observed.
+> as the *same* `CryptographicException`. When this table was written they also came from the *same*
+> `DecryptOaep` call, so nothing but the message text distinguished them. Enigma.Core 2.0.0 split the key
+> import from the unwrap, but the mapping is part of the contract and stays: all three are reported as
+> `DataDecryptionException` with the original exception kept as `InnerException`, where the specific cause
+> stays readable. A PEM that cannot be *parsed* does keep its own identity, because `ArgumentException` and
+> `FormatException` are unambiguous.
 
 > **Why ML-KEM is asymmetric between the two directions.** Enigma.Core's `Decapsulate` raises a single
 > `CryptographicException` whose own message names three causes at once — a malformed ciphertext, a
@@ -621,8 +621,8 @@ sender chooses what it wraps.
 > encrypt side, where the only thing the caller supplied that the operation can be about is the public key
 > itself — the same situation as ML-KEM `Encapsulate` above — so it is reported the same way:
 > `ArgumentException` on the public-key parameter, with the original kept as `InnerException`.
-> Pre-validating the modulus size instead is not available: Enigma.Core exposes no modulus-size accessor,
-> and this library parses no PEM of its own. The row covers **the default SHA-256 as well**, where it is
+> The failure is translated rather than predicted from the modulus size, so that the RFC's rule is applied
+> in one place only. The row covers **the default SHA-256 as well**, where it is
 > reachable for any modulus below 98 bytes.
 
 `DataEncryptionFormatException` and `DataDecryptionException` both derive from

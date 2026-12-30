@@ -228,10 +228,8 @@ public sealed class RsaFailureTests(RsaKeyFixture keys)
     {
         byte[] container = await RsaTestData.EncryptToBytesAsync(keys.PublicKeyPem, RsaTestData.Plaintext(64));
 
-        // Base64 that is not Base64. Under Enigma.Core 1.0.0 (BouncyCastle 2.6.2) the platform decoder's
-        // FormatException escaped raw; Enigma.Core 1.1.0 (BouncyCastle 2.7.0) has PemReader wrap it in an
-        // IOException, which Enigma.Core maps to ArgumentException. Both are §9 outcomes — this pins which
-        // one, so the next drift is a red test. The FormatException is still there, nested below.
+        // Base64 that is not Base64. Enigma.Core reports it as an ArgumentException with the decoder's
+        // FormatException nested below (1.0.0 let that one escape raw). §9 permits both; this pins which.
         ArgumentException malformed = await Assert.ThrowsAsync<ArgumentException>(
             () => RsaTestData.DecryptToBytesAsync(RsaTestData.MalformedPem, container));
 
@@ -254,8 +252,7 @@ public sealed class RsaFailureTests(RsaKeyFixture keys)
     {
         byte[] plaintext = RsaTestData.Plaintext(64);
 
-        // As above: invalid Base64 became an ArgumentException in Enigma.Core 1.1.0 (BouncyCastle 2.7.0),
-        // where 1.0.0 (BouncyCastle 2.6.2) let a raw FormatException escape. §9 permits both.
+        // As above: an ArgumentException, with the decoder's FormatException nested below.
         ArgumentException malformed = await Assert.ThrowsAsync<ArgumentException>(
             () => RsaTestData.EncryptToBytesAsync(
                 "-----BEGIN PUBLIC KEY-----\nnot base64!!\n-----END PUBLIC KEY-----\n", plaintext));

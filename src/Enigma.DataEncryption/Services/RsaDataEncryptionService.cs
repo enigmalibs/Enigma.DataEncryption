@@ -79,7 +79,7 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
         CipherResolver.ValidateArgument(cipher, nameof(cipher));
-        ValidatePem(publicKeyPem, nameof(publicKeyPem));
+        RsaPemCredential.Validate(publicKeyPem, nameof(publicKeyPem));
         RsaOaepHashWire.ValidateArgument(oaepHash, nameof(oaepHash));
 
         return EncryptCoreAsync(input, output, cipher, publicKeyPem, oaepHash, progress, cancellationToken);
@@ -97,7 +97,7 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
     {
         if (input is null) throw new ArgumentNullException(nameof(input));
         if (output is null) throw new ArgumentNullException(nameof(output));
-        ValidatePem(privateKeyPem, nameof(privateKeyPem));
+        RsaPemCredential.Validate(privateKeyPem, nameof(privateKeyPem));
 
         return DecryptCoreAsync(input, output, privateKeyPem, keyPassword, limits, progress, cancellationToken);
     }
@@ -241,17 +241,18 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
     /// for ML-KEM's <c>Encapsulate</c>.
     /// </para>
     /// <para>
-    /// Pre-validating the modulus instead is not available: Enigma.Core exposes no modulus-size accessor,
-    /// and this library parses no PEM of its own (it takes no direct BouncyCastle dependency, and
-    /// <c>netstandard2.0</c> offers no PEM/RSA parser). Translation is the only option.
+    /// The failure is translated rather than predicted from <see cref="RsaKey.KeySizeBits"/>: Enigma.Core
+    /// already applies the RFC's rule, and a second copy of it here could only disagree.
     /// </para>
     /// </remarks>
     private byte[] WrapDataKey(byte[] dataKey, string publicKeyPem, RsaOaepHash oaepHash)
     {
+        RsaKey publicKey = RsaPemCredential.ImportPublicKey(publicKeyPem, nameof(publicKeyPem));
+
         try
         {
             return _publicKeyServiceFactory.CreatePublicKeyService()
-                .EncryptOaep(dataKey, publicKeyPem, oaepHash);
+                .EncryptOaep(dataKey, publicKey, oaepHash);
         }
         catch (CryptographicException exception)
         {
@@ -276,14 +277,12 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
     /// <b>Every OAEP failure becomes a decryption error, including an undecryptable private-key PEM.</b>
     /// Enigma.Core reports a wrong private key, a wrongly-passworded PEM, an encrypted PEM with no
     /// passphrase and a container whose OAEP-hash byte was edited as the <i>same</i>
-    /// <see cref="CryptographicException"/> from the <i>same</i> call, so
-    /// they cannot be told apart without matching on message text. They are therefore all wrapped, with
-    /// the original kept as <see cref="Exception.InnerException"/> — which is where the specific cause
-    /// remains readable (<c>docs/format.md</c> §9). A PEM that cannot be <i>parsed</i> at all still
-    /// propagates untouched, as <see cref="ArgumentException"/>: that distinction survives, because the
-    /// type is unambiguous. §9 also permits <see cref="FormatException"/>, which Enigma.Core 1.1.0 no
-    /// longer raises for an invalid-Base64 PEM but keeps nested inside the
-    /// <see cref="ArgumentException"/>.
+    /// <see cref="CryptographicException"/>. The import and the unwrap are separate calls since
+    /// Enigma.Core 2.0.0, so the passphrase could now be told apart, but <c>docs/format.md</c> §9 promises
+    /// one exception for all four and callers rely on it. They are therefore all wrapped, with the original
+    /// kept as <see cref="Exception.InnerException"/> — which is where the specific cause remains readable.
+    /// A PEM that cannot be <i>parsed</i> at all is an <see cref="ArgumentException"/> instead — see
+    /// <see cref="RsaPemCredential"/>.
     /// </para>
     /// <para>
     /// The length check guards the one thing OAEP does not: a hostile sender holding the recipient's
@@ -301,8 +300,11 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         byte[] dataKey;
         try
         {
+            RsaKey privateKey = RsaPemCredential.ImportPrivateKey(
+                privateKeyPem, keyPassword, nameof(privateKeyPem));
+
             dataKey = _publicKeyServiceFactory.CreatePublicKeyService()
-                .DecryptOaep(wrappedKey, privateKeyPem, oaepHash, keyPassword);
+                .DecryptOaep(wrappedKey, privateKey, oaepHash);
         }
         catch (CryptographicException exception)
         {
@@ -320,15 +322,5 @@ public sealed class RsaDataEncryptionService : IRsaDataEncryptionService
         }
 
         return dataKey;
-    }
-
-    private static void ValidatePem(string pem, string paramName)
-    {
-        if (pem is null) throw new ArgumentNullException(paramName);
-
-        if (pem.Length == 0)
-        {
-            throw new ArgumentException("The PEM-encoded key must not be empty.", paramName);
-        }
     }
 }

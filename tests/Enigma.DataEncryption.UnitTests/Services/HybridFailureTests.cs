@@ -333,12 +333,8 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
     /// credential-supply versus file-content split of §9, which the hybrid inherits verbatim.
     /// </summary>
     /// <remarks>
-    /// <b>Note which parameter name comes back.</b> Because the exception propagates unwrapped, the
-    /// <c>ParamName</c> is Enigma.Core's <c>privateKeyPem</c> rather than this method's
-    /// <c>rsaPrivateKeyPem</c>. The RSA service does not show that seam, since its own parameter happens to
-    /// be named the same; the hybrid has to disambiguate its two keys, so the names diverge. Correcting it
-    /// would mean catching and re-throwing, which is precisely the wrapping §9 rules out for this row — so
-    /// the divergence is documented on the interface instead of papered over here.
+    /// The exception names <i>this</i> method's parameter. That matters most here: the hybrid takes two keys,
+    /// so a report against a name neither of them has would leave the caller guessing which one is bad.
     /// </remarks>
     [Fact]
     public async Task AnUnparseableRsaPrivateKeyPemPropagatesUnwrapped()
@@ -347,15 +343,13 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
             keys.RsaPublicKeyPem, keys.MLKemPublicKey(Default), HybridTestData.Plaintext(64),
             Cipher.Aes256Gcm, Default);
 
-        // Base64 that is not Base64. Under Enigma.Core 1.0.0 (BouncyCastle 2.6.2) the platform decoder's
-        // FormatException escaped raw; Enigma.Core 1.1.0 (BouncyCastle 2.7.0) has PemReader wrap it in an
-        // IOException, which Enigma.Core maps to ArgumentException. Both are §9 outcomes — this pins which
-        // one, so the next drift is a red test. The FormatException is still there, nested below.
+        // Base64 that is not Base64. Enigma.Core reports it as an ArgumentException with the decoder's
+        // FormatException nested below (1.0.0 let that one escape raw). §9 permits both; this pins which.
         ArgumentException malformed = await Assert.ThrowsAsync<ArgumentException>(
             () => HybridTestData.DecryptToBytesAsync(
                 RsaTestData.MalformedPem, keys.MLKemPrivateKey(Default), container));
 
-        Assert.Equal("privateKeyPem", malformed.ParamName);
+        Assert.Equal("rsaPrivateKeyPem", malformed.ParamName);
         Assert.NotNull(RsaTestData.FirstFormatException(malformed));
 
         foreach (string pem in new[] { RsaTestData.NotAPem, keys.RsaPublicKeyPem })
@@ -363,10 +357,10 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
             ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
                 () => HybridTestData.DecryptToBytesAsync(pem, keys.MLKemPrivateKey(Default), container));
 
-            Assert.Equal("privateKeyPem", exception.ParamName);
+            Assert.Equal("rsaPrivateKeyPem", exception.ParamName);
         }
 
-        // A null or empty PEM is *this* library's to reject, and there the name is ours.
+        // A null or empty PEM never reaches the import, and is reported under the same name.
         Assert.Equal(
             "rsaPrivateKeyPem",
             (await Assert.ThrowsAsync<ArgumentException>(
@@ -380,23 +374,19 @@ public sealed class HybridFailureTests(HybridKeyFixture keys)
     {
         byte[] plaintext = HybridTestData.Plaintext(64);
 
-        // An unusable RSA public key is Enigma.Core's to reject, and it propagates unwrapped — so the name
-        // is Enigma.Core's too. See AnUnparseableRsaPrivateKeyPemPropagatesUnwrapped.
-        // Invalid Base64 became an ArgumentException in Enigma.Core 1.1.0 (BouncyCastle 2.7.0), where 1.0.0
-        // (BouncyCastle 2.6.2) let a raw FormatException escape. §9 permits both; the name is Enigma.Core's
-        // either way.
+        // An unusable RSA public key names the RSA parameter. The decoder's FormatException stays nested.
         ArgumentException malformed = await Assert.ThrowsAsync<ArgumentException>(
             () => HybridTestData.EncryptToBytesAsync(
                 "-----BEGIN PUBLIC KEY-----\nnot base64!!\n-----END PUBLIC KEY-----\n",
                 keys.MLKemPublicKey(Default), plaintext, Cipher.Aes256Gcm, Default));
 
-        Assert.Equal("publicKeyPem", malformed.ParamName);
+        Assert.Equal("rsaPublicKeyPem", malformed.ParamName);
         Assert.NotNull(RsaTestData.FirstFormatException(malformed));
 
         ArgumentException rsa = await Assert.ThrowsAsync<ArgumentException>(
             () => HybridTestData.EncryptToBytesAsync(
                 keys.RsaPrivateKeyPem, keys.MLKemPublicKey(Default), plaintext, Cipher.Aes256Gcm, Default));
-        Assert.Equal("publicKeyPem", rsa.ParamName);
+        Assert.Equal("rsaPublicKeyPem", rsa.ParamName);
 
         // An unusable ML-KEM public key is an argument error naming *that* parameter — the encrypt side has
         // no ambiguity to resolve, because Encapsulate takes the key and nothing else (§9).

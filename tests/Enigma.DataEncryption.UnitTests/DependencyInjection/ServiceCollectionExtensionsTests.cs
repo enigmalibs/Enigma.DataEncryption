@@ -261,17 +261,7 @@ public sealed class ServiceCollectionExtensionsTests
     /// </summary>
     private sealed class StubBlockCipherServiceFactory : IBlockCipherServiceFactory
     {
-        public IBlockCipherService CreateAesService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateDesService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateTripleDesService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateBlowfishService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateTwofishService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateSerpentService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateCamelliaService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateCast128Service(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateIdeaService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateSeedService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateAriaService(int bufferSize = 4096) => throw new NotSupportedException();
-        public IBlockCipherService CreateSm4Service(int bufferSize = 4096) => throw new NotSupportedException();
+        public IBlockCipherService Create(BlockCipherAlgorithm algorithm, int bufferSize = 4096) =>
+            throw new NotSupportedException();
     }
 }

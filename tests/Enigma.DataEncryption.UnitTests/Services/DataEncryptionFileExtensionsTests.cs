@@ -267,8 +267,7 @@ public sealed class DataEncryptionFileExtensionsTests
     public async Task ATooSmallKeyLeavesNoOutputFileBehind()
     {
         IRsaDataEncryptionService service = RsaTestData.Service();
-        (string publicKeyPem, _) = new PublicKeyServiceFactory().CreatePublicKeyService()
-            .GenerateRsaKeyPair(1024);
+        (string publicKeyPem, _) = RsaKeyPems.GenerateWeak(1024);
 
         using TempWorkspace workspace = new();
         string plainPath = workspace.WriteFile("plain.bin", ContainerFixtures.Plaintext(64));

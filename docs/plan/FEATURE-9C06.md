@@ -1,6 +1,6 @@
 # FEATURE-9C06 — Upgrade to Enigma.Core 3.0.1
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-9c06-enigma-core-301`
 **Run:** feature/2026-12-30-net10-core3-review-release

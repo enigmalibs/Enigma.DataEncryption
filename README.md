@@ -61,7 +61,7 @@ be shared across an application.
 dotnet add package Enigma.DataEncryption
 ```
 
-Targets **.NET Standard 2.0** and **.NET 10.0**; built on Enigma.Core 1.1.0.
+Targets **.NET Standard 2.0** and **.NET 10.0**; built on Enigma.Core 3.0.1.
 
 ## Quick start
 

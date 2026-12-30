@@ -50,16 +50,7 @@ namespace Enigma.DataEncryption;
 /// <para>
 /// RSA keys are PEM strings, as for <see cref="IRsaDataEncryptionService"/>; ML-KEM keys are raw FIPS 203
 /// byte encodings, as for <see cref="IMLKemDataEncryptionService"/>. Both are interchangeable with
-/// Enigma.Core's <c>IPublicKeyService.GenerateRsaKeyPair</c> and <c>IMLKemService.GenerateKeyPair</c>.
-/// </para>
-/// <para>
-/// <b>One wrinkle worth knowing about the RSA parameters' names.</b> A PEM this library cannot parse is
-/// reported by Enigma.Core and propagates unwrapped (<c>docs/format.md</c> §9), so the
-/// <see cref="ArgumentException.ParamName"/> in that case is Enigma.Core's <c>publicKeyPem</c> or
-/// <c>privateKeyPem</c> rather than this method's <c>rsaPublicKeyPem</c> or <c>rsaPrivateKeyPem</c>. A
-/// <see langword="null"/> or empty PEM is rejected by this library and does carry the parameter's own
-/// name. Correcting the former would mean catching and re-throwing, which is exactly the wrapping §9 rules
-/// out for a credential-supply error — so the discrepancy is documented rather than hidden.
+/// Enigma.Core's <c>IPublicKeyService.GenerateRsaKey</c> and <c>IMLKemService.GenerateKeyPair</c>.
 /// </para>
 /// <para>Implementations are stateless and safe for concurrent use.</para>
 /// </remarks>
